@@ -5,9 +5,9 @@ const get=async(id,name,type)=>{const r=await fetch(`https://raw.githubuserconte
 const put=(input,files)=>{const dt=new DataTransfer();files.forEach(f=>dt.items.add(f));input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));};
 const tags=async(sel,t)=>{const el=document.querySelector(sel);set(el,t.join(','));await sleep(300);const b=[...el.closest('div').parentElement.querySelectorAll('button')].find(b=>/^add$/i.test(b.innerText.trim()));b&&b.click();await sleep(500);};
 const log=[];
-for(let i=0;i<40&&!document.querySelector('input[type=file][accept*="image"]');i++) await sleep(250);
+for(let i=0;i<40&&!document.querySelector('input[type=file]');i++) await sleep(250);
 // fotos
-const pin=[...document.querySelectorAll('input[type=file]')].find(i=>/Add photos/.test(i.parentElement.innerText));
+const fins=[...document.querySelectorAll('input[type=file]')]; const pin=fins.find(i=>/Add photos/.test(i.parentElement.innerText))||fins[0];
 put(pin, await Promise.all(C.photos.map((p,k)=>get(p,`${C.slug}-${k+1}.jpg`,'image/jpeg')))); await sleep(5000);
 // categoría
 const cat=document.querySelector('#listing-editor_category-search-typeahead'); cat.focus(); set(cat,C.catq); await sleep(2000);
