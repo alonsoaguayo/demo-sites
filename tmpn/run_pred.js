@@ -13,8 +13,17 @@ put(pin, await Promise.all(C.photos.map((p,k)=>get(p,`${C.slug}-${k+1}.jpg`,'ima
 const cat=document.querySelector('#listing-editor_category-search-typeahead'); cat.focus(); set(cat,C.catq); await sleep(2000);
 const opt=[...document.querySelectorAll('[role=option], li')].filter(e=>e.offsetParent).find(e=>e.innerText.trim().startsWith(C.cat)); log.push('cat:'+(opt?opt.innerText.trim().slice(0,30):'NO')); opt&&opt.click(); await sleep(1500);
 // tipo digital
-const tb=[...document.querySelectorAll('button,[role=combobox],[role=button]')].filter(e=>e.offsetParent).find(e=>/^Physical$/.test(e.innerText.trim()));
-if(tb){tb.click();await sleep(600);const d=[...document.querySelectorAll('[role=option],li,button,div')].filter(e=>e.offsetParent&&e.children.length<3).find(e=>e.innerText.trim()==='Digital');d&&d.click();log.push('type:'+!!d);await sleep(1500);} else log.push('type:already?');
+let okType=false;
+for(let tr=0;tr<12&&!okType;tr++){
+  const tb=[...document.querySelectorAll('button,[role=combobox],[role=button]')].filter(e=>e.offsetParent).find(e=>/^(Physical|Digital)$/.test(e.innerText.trim()));
+  if(!tb){await sleep(700);continue;}
+  if(tb.innerText.trim()==='Digital'){okType=true;break;}
+  tb.click();await sleep(700);
+  const d=[...document.querySelectorAll('[role=option],li,[role=menuitem],[role=menuitemradio]')].filter(e=>e.offsetParent).find(e=>e.innerText.trim()==='Digital')||[...document.querySelectorAll('div,span,p')].filter(e=>e.offsetParent&&e.children.length===0).find(e=>e.innerText.trim()==='Digital');
+  if(d){d.click();await sleep(1200);}
+}
+for(let i=0;i<20&&![...document.querySelectorAll('input[type=file]')].find(i=>!i.accept);i++) await sleep(500);
+log.push('type:'+okType+'/'+!![...document.querySelectorAll('input[type=file]')].find(i=>!i.accept));
 const q=s=>document.querySelector(s);
 set(q('textarea[name=title]'),C.title); set(q('textarea[name=description]'),C.desc);
 set(q('input[name="variations.configuration.price"]'),C.price); const qn=q('input[name=quantity]'); if(qn&&!qn.value) set(qn,'999');
