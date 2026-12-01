@@ -33,5 +33,8 @@ log.push('file:'+(t.match(/Bibliotecadel[^\n]*/)||[''])[0]);
 log.push('photos:'+(t.match(/(\d+) remaining\nThumbnails/)||[''])[0]);
 log.push('tags:'+B().filter(b=>(b.getAttribute('aria-label')||'').startsWith('Delete tag')).length);
 log.push('err:'+(document.body.innerText.match(/Please fix[^\n]*\n[^\n]*/)||[''])[0]);
+if(window.__PUB){const V=()=>B().filter(b=>b.offsetParent);V().find(b=>b.innerText.trim().startsWith('Publish copy')).click(); await sl(2500);
+let s2=V().find(b=>b.innerText.trim()=='Skip and continue'); if(s2){s2.click();log.push('skip');await sl(2500);}
+let pp=V().filter(b=>b.innerText.trim()=='Publish'); if(pp.length){pp[pp.length-1].click();log.push('published');await sl(6000);} log.push(location.href);}
 return log;
 })()
