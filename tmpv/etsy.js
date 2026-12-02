@@ -5,6 +5,7 @@ const san=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+
 const set=(el,v)=>{const p=el.tagName=='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
 const mb=()=>[...document.querySelectorAll('main button')];
 const confirmBtn=async t=>{await S(1000);const c=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&!b.closest('main')&&b.innerText.trim()==t);if(c){c.click();await S(1200);}return !!c;};
+for(let k=0;k<30;k++){if(document.querySelector('textarea[name=title]')?.value&&/remaining\nThumbnails/.test(document.querySelector('main').innerText)&&document.getElementById('listing-tags-input'))break;await S(1000);}await S(1500);
 const M=(await (await fetch(R+'e.json?'+Date.now())).json())[KEY];log('M');
 // photos delete all
 const nImg=()=>{const m=document.querySelector('main').innerText.match(/(\d+) remaining\nThumbnails/);return m?20-+m[1]:-1};
