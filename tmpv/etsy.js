@@ -9,10 +9,10 @@ for(let k=0;k<30;k++){if(document.querySelector('textarea[name=title]')?.value&&
 const M=(await (await fetch(R+'e.json?'+Date.now())).json())[KEY];log('M');
 // photos delete all
 const nImg=()=>{const m=document.querySelector('main').innerText.match(/(\d+) remaining\nThumbnails/);return m?20-+m[1]:-1};
-if(nImg()>0){mb().find(b=>b.innerText.trim()=='Delete all').click();await confirmBtn('Delete all');}log('photos'+nImg());
+if(nImg()>0){mb().find(b=>b.innerText.trim()=='Delete all').click();await confirmBtn('Delete all');}log('photos'+nImg());if(nImg()>0){log('ABORT photos not deleted');return;}
 // tags delete all
 if(mb().some(b=>(b.getAttribute('aria-label')||'').startsWith('Delete tag'))){mb().filter(b=>b.innerText.trim()=='Delete all').pop().click();await confirmBtn('Delete all');}
-log('tags'+mb().filter(b=>(b.getAttribute('aria-label')||'').startsWith('Delete tag')).length);
+const nt=mb().filter(b=>(b.getAttribute('aria-label')||'').startsWith('Delete tag')).length;log('tags'+nt);if(nt>0){log('ABORT tags');return;}
 // files remove
 const F=()=>document.getElementById('field-digitalFiles');
 for(let k=0;k<5;k++){const r=F().querySelector('[data-testid=digital_file_action_remove]');if(!r)break;r.click();await S(900);}
