@@ -1,5 +1,5 @@
 window.__etsy=async(KEY)=>{const L=[];const log=x=>{L.push(x);window.__r=L.join(' > ');};try{
-const R='https://raw.githubusercontent.com/alonsoaguayo/demo-sites/claude/project-thread-2yutnz/tmpv/';const S=ms=>new Promise(r=>setTimeout(r,ms));
+const R=window.__R;const S=ms=>new Promise(r=>setTimeout(r,ms));
 const getF=async(id,name,type)=>{const r=await fetch(R+id+'.bin');if(!r.ok)return null;const b=new Uint8Array(await r.arrayBuffer());const K=new TextEncoder().encode('hpd2dic');for(let i=0;i<b.length;i++)b[i]^=K[i%K.length];return new File([b],name,{type})};
 const san=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/-+/g,'-');
 const set=(el,v)=>{const p=el.tagName=='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
