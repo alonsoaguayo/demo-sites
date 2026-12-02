@@ -9,7 +9,7 @@ for(let k=0;k<(window.__skipcat?3:30);k++){if(document.querySelector('textarea[n
 const M=(await (await fetch(R+'e.json?'+Date.now())).json())[KEY];log('M');
 // photos delete all
 const nImg=()=>{const m=document.querySelector('main').innerText.match(/(\d+) remaining\nThumbnails/);return m?20-+m[1]:-1};
-if(nImg()>0){mb().find(b=>b.innerText.trim()=='Delete all').click();await confirmBtn('Delete all');}log('photos'+nImg());if(nImg()>0){log('ABORT photos not deleted');return;}
+if(nImg()>0&&!window.__skipphotos){mb().find(b=>b.innerText.trim()=='Delete all').click();await confirmBtn('Delete all');}log('photos'+nImg());if(nImg()>0&&!window.__skipphotos){log('ABORT photos not deleted');return;}
 // tags delete all
 if(mb().some(b=>(b.getAttribute('aria-label')||'').startsWith('Delete tag'))){mb().filter(b=>b.innerText.trim()=='Delete all').pop().click();await confirmBtn('Delete all');}
 const nt=mb().filter(b=>(b.getAttribute('aria-label')||'').startsWith('Delete tag')).length;log('tags'+nt);if(nt>0){log('ABORT tags');return;}
@@ -24,9 +24,9 @@ if(!cur.startsWith(M.cat)&&!window.__skipcat){const ch=[...document.querySelecto
 const tx=document.querySelector('main').innerText;if(/What type of item is it\?\s*\*?\s*\n\s*Physical/.test(tx)){const trg=[...document.querySelectorAll('main button')].find(e=>e.offsetParent&&e.innerText.trim()=='Physical');trg.click();await S(1500);const d=[...document.querySelectorAll('li[role=option]')].find(e=>e.offsetParent&&e.innerText.trim().startsWith('Digital'));d.click();await S(2000);log('digital');}
 for(let k=0;k<5;k++){const r=F()?.querySelector('[data-testid=digital_file_action_remove]');if(!r)break;r.click();await S(900);}
 // photos
-const ph=document.querySelector('[data-testid=empty-photo-thumbnail] input[type=file]')||[...document.querySelectorAll('input[name=listing-media-upload]')].pop()||[...document.querySelectorAll('input[type=file]')].find(i=>!i.closest('#field-digitalFiles'));
+if(!window.__skipphotos){const ph=document.querySelector('[data-testid=empty-photo-thumbnail] input[type=file]')||[...document.querySelectorAll('input[name=listing-media-upload]')].pop()||[...document.querySelectorAll('input[type=file]')].find(i=>!i.closest('#field-digitalFiles'));
 const dt=new DataTransfer();for(const s of ['c','f1','f2']){const f=await getF(KEY+s,KEY+s+'.jpg','image/jpeg');if(f)dt.items.add(f);}
-ph.files=dt.files;ph.dispatchEvent(new Event('change',{bubbles:true}));await S(8000);log('img'+nImg());
+ph.files=dt.files;ph.dispatchEvent(new Event('change',{bubbles:true}));await S(8000);log('img'+nImg());}
 // file
 const fi=F().querySelector('input[type=file]');const dz=new DataTransfer();dz.items.add(await getF(KEY+'z',san(M.zip),'application/zip'));fi.files=dz.files;fi.dispatchEvent(new Event('change',{bubbles:true}));await S(7000);log('file:'+(F().innerText.match(/\S+\.zip/)||['NONE'])[0]);
 set(document.querySelector('textarea[name=title]'),M.title);set(document.querySelector('textarea[name=description]'),M.desc);
@@ -38,5 +38,5 @@ log('tags'+mb().filter(b=>(b.getAttribute('aria-label')||'').startsWith('Delete 
 set(document.getElementById('listing-price-input'),String(M.price));await S(1500);
 const errs=[...document.querySelectorAll('main .wt-validation__message')].map(e=>e.innerText.trim()).filter(x=>x);
 const pub=document.querySelector('button[data-testid=publish]');log('errs:'+errs.join('/')+' pubDisabled:'+pub.disabled);
-if(!pub.disabled&&!errs.length){pub.click();await S(2500);const p=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.innerText.trim()=='Publish'&&!b.closest('main'));if(p){p.click();await S(8000);}log('URL '+location.pathname);}
+if(!pub.disabled&&!errs.length&&!window.__nopub){pub.click();await S(2500);const p=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.innerText.trim()=='Publish'&&!b.closest('main'));if(p){p.click();await S(8000);}log('URL '+location.pathname);}
 }catch(e){log('ERR '+e);}};'loaded'
