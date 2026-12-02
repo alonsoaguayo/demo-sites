@@ -11,7 +11,7 @@ const fins=[...document.querySelectorAll('input[type=file]')]; const pin=fins.fi
 if(!C.skipPhotos) put(pin, await Promise.all(C.photos.map((p,k)=>get(p,`${C.slug}-${k+1}.jpg`,'image/jpeg')))); await sleep(5000);
 // categoría
 const cat=document.querySelector('#listing-editor_category-search-typeahead'); cat.focus(); set(cat,C.catq); await sleep(2000);
-const rows=[...document.querySelectorAll('li,[role=option],div,button')].filter(e=>e.offsetParent&&/Physical or digital|Digital$/.test(e.innerText.trim())&&e.innerText.trim().split('\n').length<=3&&e.innerText.length<80); const opt=rows.find(e=>e.innerText.includes(C.cat))||rows[0]; log.push('cat:'+(opt?opt.innerText.trim().split('\n')[0]:'NO')); opt&&opt.click(); await sleep(1500);
+const rows=[...document.querySelectorAll('.le-category-search li[role=option]')].filter(e=>e.offsetParent); const opt=rows.find(e=>e.innerText.includes(C.cat))||rows[0]; log.push('cat:'+(opt?opt.innerText.trim().split('\n')[0]:'NO')); opt&&opt.click(); await sleep(1500);
 // tipo digital
 let okType=false;
 for(let tr=0;tr<12&&!okType;tr++){
