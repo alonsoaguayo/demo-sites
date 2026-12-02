@@ -18,11 +18,11 @@ const F=()=>document.getElementById('field-digitalFiles');
 for(let k=0;k<5;k++){const r=F().querySelector('[data-testid=digital_file_action_remove]');if(!r)break;r.click();await S(900);}
 // category
 const cur=(document.querySelector('main').innerText.match(/Category\s+([^\n]+)/)||[])[1]||'';log('cat:'+cur);
-if(!cur.startsWith(M.cat)){const ch=[...document.querySelectorAll('main span.wt-btn')].find(e=>e.innerText.trim()=='Change');if(ch){ch.click();await S(1500);}
+if(!cur.startsWith(M.cat)&&!window.__skipcat){const ch=[...document.querySelectorAll('main span.wt-btn')].find(e=>e.innerText.trim()=='Change');if(ch){ch.click();await S(1500);}
  const inp=document.getElementById('listing-editor_category-search-typeahead');inp.focus();set(inp,M.cat.toLowerCase());await S(2500);
  const lb=document.getElementById(inp.getAttribute('aria-controls'));const o=lb.querySelector('[role=option]')||lb.querySelector('li');log('opt:'+o.innerText.split('\n')[0]);o.click();await S(2500);}
 // type digital
-const tx=document.querySelector('main').innerText;if(/What type of item is it\?\s*\*?\s*\n\s*Physical/.test(tx)){const trg=[...document.querySelectorAll('main *')].filter(e=>e.offsetParent&&e.children.length<=2&&e.innerText&&e.innerText.trim()=='Physical').pop();trg.click();await S(800);const d=[...document.querySelectorAll('li[role=option]')].find(e=>e.offsetParent&&e.innerText.trim()=='Digital');d.click();await S(2000);log('digital');}
+const tx=document.querySelector('main').innerText;if(/What type of item is it\?\s*\*?\s*\n\s*Physical/.test(tx)){const trg=[...document.querySelectorAll('main *')].filter(e=>e.offsetParent&&e.children.length<=2&&e.innerText&&e.innerText.trim()=='Physical').pop();trg.click();await S(1500);const d=[...document.querySelectorAll('li[role=option]')].find(e=>e.offsetParent&&e.innerText.trim().startsWith('Digital'));d.click();await S(2000);log('digital');}
 // photos
 const ph=document.querySelector('[data-testid=empty-photo-thumbnail] input[type=file]')||[...document.querySelectorAll('input[name=listing-media-upload]')].pop()||[...document.querySelectorAll('input[type=file]')].find(i=>!i.closest('#field-digitalFiles'));
 const dt=new DataTransfer();for(const s of ['c','f1','f2']){const f=await getF(KEY+s,KEY+s+'.jpg','image/jpeg');if(f)dt.items.add(f);}
