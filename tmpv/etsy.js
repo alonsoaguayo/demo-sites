@@ -5,7 +5,7 @@ const san=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+
 const set=(el,v)=>{const p=el.tagName=='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
 const mb=()=>[...document.querySelectorAll('main button')];
 const confirmBtn=async t=>{await S(1000);const c=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&!b.closest('main')&&b.innerText.trim()==t);if(c){c.click();await S(1200);}return !!c;};
-for(let k=0;k<30;k++){if(document.querySelector('textarea[name=title]')?.value&&/remaining\nThumbnails/.test(document.querySelector('main').innerText)&&document.getElementById('listing-tags-input'))break;await S(1000);}await S(1500);
+for(let k=0;k<(window.__skipcat?3:30);k++){if(document.querySelector('textarea[name=title]')?.value&&/remaining\nThumbnails/.test(document.querySelector('main').innerText)&&document.getElementById('listing-tags-input'))break;await S(1000);}await S(1500);
 const M=(await (await fetch(R+'e.json?'+Date.now())).json())[KEY];log('M');
 // photos delete all
 const nImg=()=>{const m=document.querySelector('main').innerText.match(/(\d+) remaining\nThumbnails/);return m?20-+m[1]:-1};
@@ -21,7 +21,7 @@ if(!cur.startsWith(M.cat)&&!window.__skipcat){const ch=[...document.querySelecto
  const inp=document.getElementById('listing-editor_category-search-typeahead');inp.focus();set(inp,M.cat.toLowerCase());await S(2500);
  const lb=document.getElementById(inp.getAttribute('aria-controls'));const o=lb.querySelector('[role=option]')||lb.querySelector('li');log('opt:'+o.innerText.split('\n')[0]);o.click();await S(2500);}
 // type digital
-const tx=document.querySelector('main').innerText;if(/What type of item is it\?\s*\*?\s*\n\s*Physical/.test(tx)){const trg=[...document.querySelectorAll('main *')].filter(e=>e.offsetParent&&e.children.length<=2&&e.innerText&&e.innerText.trim()=='Physical').pop();trg.click();await S(1500);const d=[...document.querySelectorAll('li[role=option]')].find(e=>e.offsetParent&&e.innerText.trim().startsWith('Digital'));d.click();await S(2000);log('digital');}
+const tx=document.querySelector('main').innerText;if(/What type of item is it\?\s*\*?\s*\n\s*Physical/.test(tx)){const trg=[...document.querySelectorAll('main button')].find(e=>e.offsetParent&&e.innerText.trim()=='Physical');trg.click();await S(1500);const d=[...document.querySelectorAll('li[role=option]')].find(e=>e.offsetParent&&e.innerText.trim().startsWith('Digital'));d.click();await S(2000);log('digital');}
 for(let k=0;k<5;k++){const r=F()?.querySelector('[data-testid=digital_file_action_remove]');if(!r)break;r.click();await S(900);}
 // photos
 const ph=document.querySelector('[data-testid=empty-photo-thumbnail] input[type=file]')||[...document.querySelectorAll('input[name=listing-media-upload]')].pop()||[...document.querySelectorAll('input[type=file]')].find(i=>!i.closest('#field-digitalFiles'));
