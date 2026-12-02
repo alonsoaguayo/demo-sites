@@ -16,5 +16,5 @@ const ed=document.querySelector('.ql-editor'); ed.innerHTML=C.desc; ed.dispatchE
 let ok=false;
 for(let i=0;i<90;i++){await sleep(1000); const t=document.body.innerText; const nf=C.files.filter(f=>t.includes(f[1])).length; const busy=/\d+%/.test([...document.querySelectorAll('.progress,.progress-bar,[class*=progress]')].filter(e=>e.offsetParent).map(e=>e.innerText).join(' ')); if(nf===C.files.length&&!busy&&i>6){ok=true;break;}}
 log.push('files:'+ok, 'imgs:'+document.querySelectorAll('img[src*="payhip"], .product-image img, [class*=image] img').length);
-if(C.save&&ok){[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Add Product').click(); await sleep(5000); log.push('url:'+location.href);}
+if(C.save&&ok){document.querySelector('input[type=submit][value="Add Product"]').click(); await sleep(5000); log.push('url:'+location.href);}
 log.join(' | ')
