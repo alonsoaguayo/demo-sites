@@ -31,7 +31,9 @@ ph.files=dt.files;ph.dispatchEvent(new Event('change',{bubbles:true}));await S(8
 const fi=F().querySelector('input[type=file]');const dz=new DataTransfer();dz.items.add(await getF(KEY+'z',san(M.zip),'application/zip'));fi.files=dz.files;fi.dispatchEvent(new Event('change',{bubbles:true}));await S(7000);log('file:'+(F().innerText.match(/\S+\.zip/)||['NONE'])[0]);
 set(document.querySelector('textarea[name=title]'),M.title);set(document.querySelector('textarea[name=description]'),M.desc);
 const ti=document.getElementById('listing-tags-input');const ab=document.getElementById('listing-tags-button');
-for(const t of M.tags){set(ti,t);await S(200);ab.click();await S(400);}
+const ntag=()=>mb().filter(b=>(b.getAttribute('aria-label')||'').startsWith('Delete tag')).map(b=>b.getAttribute('aria-label').slice(11).toLowerCase());
+for(const t of M.tags){for(let a=0;a<4&&!ntag().includes(t.toLowerCase());a++){set(ti,t);await S(300);ab.click();for(let w=0;w<10&&!ntag().includes(t.toLowerCase());w++)await S(300);}}
+if(ntag().length<M.tags.length){log('ABORT tags '+ntag().length);return;}
 log('tags'+mb().filter(b=>(b.getAttribute('aria-label')||'').startsWith('Delete tag')).length);
 set(document.getElementById('listing-price-input'),String(M.price));await S(1500);
 const errs=[...document.querySelectorAll('main .wt-validation__message')].map(e=>e.innerText.trim()).filter(x=>x);
