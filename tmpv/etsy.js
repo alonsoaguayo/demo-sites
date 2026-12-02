@@ -5,10 +5,10 @@ const san=n=>n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+
 const set=(el,v)=>{const p=el.tagName=='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('blur',{bubbles:true}));};
 const mb=()=>[...document.querySelectorAll('main button')];
 const confirmBtn=async t=>{await S(1000);const c=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&!b.closest('main')&&b.innerText.trim()==t);if(c){c.click();await S(1200);}return !!c;};
-for(let k=0;k<(window.__skipcat?3:30);k++){if(document.querySelector('textarea[name=title]')?.value&&/remaining\nThumbnails/.test(document.querySelector('main').innerText)&&document.getElementById('listing-tags-input'))break;await S(1000);}await S(1500);
+const nImg=()=>{const m=document.querySelector('main').innerText.match(/Add photos\s*(\d+) remaining/);return m?20-+m[1]:(/Drag and drop files or/.test(document.querySelector('main').innerText)?0:-1)};
+for(let k=0;k<(window.__skipcat?3:60);k++){if(document.querySelector('textarea[name=title]')?.value&&nImg()>=0&&document.getElementById('listing-tags-input'))break;await S(1000);}await S(1500);
 const M=(await (await fetch(R+'e.json?'+Date.now())).json())[KEY];log('M');
 // photos delete all
-const nImg=()=>{const m=document.querySelector('main').innerText.match(/(\d+) remaining\nThumbnails/);return m?20-+m[1]:-1};
 if(nImg()>0&&!window.__skipphotos){mb().find(b=>b.innerText.trim()=='Delete all').click();await confirmBtn('Delete all');}log('photos'+nImg());if(nImg()>0&&!window.__skipphotos){log('ABORT photos not deleted');return;}
 // tags delete all
 if(mb().some(b=>(b.getAttribute('aria-label')||'').startsWith('Delete tag'))){mb().filter(b=>b.innerText.trim()=='Delete all').pop().click();await confirmBtn('Delete all');}
@@ -26,7 +26,7 @@ for(let k=0;k<5;k++){const r=F()?.querySelector('[data-testid=digital_file_actio
 // photos
 if(!window.__skipphotos){const ph=document.querySelector('[data-testid=empty-photo-thumbnail] input[type=file]')||[...document.querySelectorAll('input[name=listing-media-upload]')].pop()||[...document.querySelectorAll('input[type=file]')].find(i=>!i.closest('#field-digitalFiles'));
 const dt=new DataTransfer();for(const s of ['c','f1','f2']){const f=await getF(KEY+s,KEY+s+'.jpg','image/jpeg');if(f)dt.items.add(f);}
-ph.files=dt.files;ph.dispatchEvent(new Event('change',{bubbles:true}));await S(8000);log('img'+nImg());}
+window.__want=dt.files.length;ph.files=dt.files;ph.dispatchEvent(new Event('change',{bubbles:true}));await S(8000);log('img'+nImg());}
 // file
 const fi=F().querySelector('input[type=file]');const dz=new DataTransfer();dz.items.add(await getF(KEY+'z',san(M.zip),'application/zip'));fi.files=dz.files;fi.dispatchEvent(new Event('change',{bubbles:true}));await S(7000);log('file:'+(F().innerText.match(/\S+\.zip/)||['NONE'])[0]);
 set(document.querySelector('textarea[name=title]'),M.title);set(document.querySelector('textarea[name=description]'),M.desc);
@@ -38,5 +38,6 @@ log('tags'+mb().filter(b=>(b.getAttribute('aria-label')||'').startsWith('Delete 
 set(document.getElementById('listing-price-input'),String(M.price));await S(1500);
 const errs=[...document.querySelectorAll('main .wt-validation__message')].map(e=>e.innerText.trim()).filter(x=>x);
 const pub=document.querySelector('button[data-testid=publish]');log('errs:'+errs.join('/')+' pubDisabled:'+pub.disabled);
+const want=window.__want;if(!window.__skipphotos&&nImg()!=want){log('ABORT img '+nImg()+'!='+want);return;}
 if(!pub.disabled&&!errs.length&&!window.__nopub){pub.click();await S(2500);const p=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.innerText.trim()=='Publish'&&!b.closest('main'));if(p){p.click();await S(8000);}log('URL '+location.pathname);}
 }catch(e){log('ERR '+e);}};'loaded'
