@@ -36,6 +36,9 @@ juegos/
 - Palabra real de 5 letras en 6 intentos. Se puede escribir cualquier combinación de 5 letras.
 - Colores: 🟩 posición correcta, 🟨 está en otra posición, ⬛ no está. Las letras repetidas se evalúan bien.
 - No hacen falta tildes. La Ñ es una letra propia.
+- **Letras repetidas:** si una letra (verde o amarilla) aparece 2 o más veces en la palabra, su casilla muestra
+  un puntito por cada aparición: ● verde = ya colocada en este intento, ● amarillo = falta por colocar.
+  La tecla muestra «×2» (o ×3).
 - **🧠 Concepto:** acertijo lateral, verdadero y difícil. Se ve desde el principio.
 - **💡 Pista:** se desbloquea por intentos (`desbloqueoPistas: [1, 3]`):
   1. Concepto ampliado, más claro.

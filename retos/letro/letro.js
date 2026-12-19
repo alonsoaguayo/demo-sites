@@ -40,6 +40,23 @@
     return res;
   }
 
+  /**
+   * Letras repetidas: para cada posición del intento cuya letra aparece 2 o
+   * más veces en la solución (y no es gris), devuelve {total, verdes}:
+   * cuántas veces está en la palabra y cuántas de ellas están bien colocadas
+   * en este intento. Si no aplica, null.
+   */
+  function repeticiones(intento, solucion, res) {
+    const letras = [...intento];
+    const sol = [...solucion];
+    return letras.map((l, i) => {
+      const total = sol.filter((x) => x === l).length;
+      if (total < 2 || res[i] === 'gris') return null;
+      const verdes = letras.filter((x, j) => x === l && res[j] === 'verde').length;
+      return { total, verdes };
+    });
+  }
+
   const FILAS_TECLADO = [
     ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
     ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ñ'],
@@ -49,7 +66,7 @@
   const RETARDO_GIRO = 300; // ms entre casillas al revelar
   const NOMBRES_COLOR = { verde: 'correcta', amarillo: 'en otra posición', gris: 'no está' };
 
-  J.letro = { normalizar, evaluar };
+  J.letro = { normalizar, evaluar, repeticiones };
 
   J.iniciarLetro = function (opciones) {
     const C = Object.assign(
@@ -177,6 +194,10 @@
         ${ejemplo(e1, 0, 'verde')}<p class="suave"><b>${e1[0]}</b> está en la palabra y en la posición correcta.</p>
         ${ejemplo(e2, 1, 'amarillo')}<p class="suave"><b>${[...e2][1]}</b> está en la palabra pero en otra posición.</p>
         ${ejemplo(e3, 2, 'gris')}<p class="suave"><b>${[...e3][2]}</b> no está en la palabra.</p>
+        <div class="ejemplo"><div class="casilla mini" data-estado="verde">R<span class="repes"><i class="v"></i><i class="a"></i></span></div></div>
+        <p class="suave"><b>Letras repetidas:</b> si una letra aparece varias veces en la palabra, verás un puntito por cada una.
+          <b style="color:#7ee2a8">●</b> verde = ya colocada, <b style="color:#f5cf6b">●</b> amarillo = falta por colocar.
+          Aquí: la R está bien y <b>hay otra R</b> en algún otro sitio. En el teclado verás <b>×2</b>.</p>
         <div class="separador"></div>
         <p><b>📅 Diario:</b> una palabra al día, la misma para todos. ¡Mantén tu racha!</p>
         <p><b>🎯 Práctica:</b> palabras ilimitadas para entrenar.</p>
@@ -238,19 +259,33 @@
           el.removeAttribute('aria-label');
         }
       }
-      Object.values(teclas).forEach((t) => t.removeAttribute('data-estado'));
+      Object.values(teclas).forEach((t) => {
+        t.removeAttribute('data-estado');
+        t.removeAttribute('data-veces');
+      });
       partida.intentos.forEach((intento, f) => {
         const res = evaluar(intento, partida.solucion);
-        [...intento].forEach((l, c) => pintarCasilla(casilla(f, c), l, res[c]));
-        actualizarTeclado(intento, res);
+        const rep = repeticiones(intento, partida.solucion, res);
+        [...intento].forEach((l, c) => pintarCasilla(casilla(f, c), l, res[c], rep[c]));
+        actualizarTeclado(intento, res, rep);
       });
       pintarFilaActual();
     }
 
-    function pintarCasilla(el, letra, color) {
+    function pintarCasilla(el, letra, color, rep = null) {
       el.textContent = letra;
       el.dataset.estado = color;
-      el.setAttribute('aria-label', `${letra}: ${NOMBRES_COLOR[color]}`);
+      let etiqueta = `${letra}: ${NOMBRES_COLOR[color]}`;
+      if (rep) {
+        // Un punto por cada vez que la letra aparece: verde = colocada, amarillo = falta por colocar
+        const puntos = document.createElement('span');
+        puntos.className = 'repes';
+        puntos.setAttribute('aria-hidden', 'true');
+        puntos.innerHTML = Array.from({ length: rep.total }, (_, i) => `<i class="${i < rep.verdes ? 'v' : 'a'}"></i>`).join('');
+        el.appendChild(puntos);
+        etiqueta += `. Aparece ${rep.total} veces en la palabra, ${rep.verdes} en su sitio`;
+      }
+      el.setAttribute('aria-label', etiqueta);
     }
 
     function pintarFilaActual() {
@@ -265,12 +300,13 @@
       }
     }
 
-    function actualizarTeclado(intento, res) {
+    function actualizarTeclado(intento, res, rep = []) {
       [...intento].forEach((l, i) => {
         const t = teclas[l];
         if (!t) return;
         const previo = t.dataset.estado;
         if (!previo || PRIORIDAD[res[i]] > PRIORIDAD[previo]) t.dataset.estado = res[i];
+        if (rep[i]) t.dataset.veces = `×${rep[i].total}`; // la tecla avisa de que la letra se repite
       });
     }
 
@@ -425,7 +461,7 @@
       guardar(); // se guarda antes de animar: recargar a mitad no rompe nada
 
       revelarFila(f, intento, res).then(() => {
-        actualizarTeclado(intento, res);
+        actualizarTeclado(intento, res, repeticiones(intento, partida.solucion, res));
         bloqueado = false;
         actualizarEstado();
         if (partida.ganado) celebrar(f, nuevosLogros);
@@ -435,12 +471,13 @@
 
     function revelarFila(f, intento, res) {
       const letras = [...intento];
+      const rep = repeticiones(intento, partida.solucion, res);
       return new Promise((resolver) => {
         letras.forEach((l, c) => {
           const el = casilla(f, c);
           setTimeout(() => el.classList.add('girar'), c * RETARDO_GIRO);
           setTimeout(() => {
-            pintarCasilla(el, l, res[c]);
+            pintarCasilla(el, l, res[c], rep[c]);
             sfx(res[c], c);
             if (res[c] === 'verde') J.ui.vibrar(12);
           }, c * RETARDO_GIRO + 250);
