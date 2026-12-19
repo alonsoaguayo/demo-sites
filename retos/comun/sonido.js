@@ -203,6 +203,11 @@
     else continuar();
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, desbloquear, { passive: true }));
+  // Si el navegador ya lo permite (p. ej. al llegar desde la portada con un toque), el sonido funciona desde el inicio
+  try {
+    const c = contexto();
+    if (c && c.state === 'suspended') c.resume().catch(() => {});
+  } catch (e) {}
   document.addEventListener('visibilitychange', () => (document.hidden ? musica.detener() : desbloquear()));
 
   function actualizarBotones() {
@@ -229,6 +234,8 @@
   });
 
   J.sonido = {
+    /** ¿Puede sonar ya? (los navegadores exigen un primer toque del usuario) */
+    listo: () => !!ctx && ctx.state === 'running',
     efecto(nombre, i) {
       if (!J.config.sonido || !EFECTOS[nombre]) return;
       try {

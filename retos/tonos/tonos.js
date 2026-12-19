@@ -264,7 +264,7 @@
       bloqueado = false;
       logrosRecientes = [];
       pintarTodo();
-      if (!partida.terminado && !partida.intentos.length) chocolatear();
+      if (!partida.terminado) chocolatear();
       if (abrirResultado && partida.terminado) setTimeout(abrirEstadisticas, 350);
     }
 
@@ -389,10 +389,26 @@
      * animación: al terminar, las piezas quedan en el orden inicial real.
      */
     let chocolateando = false;
+    let chocolateoPendiente = null;
+    /**
+     * Programa el chocolateo: espera a que no haya ventanas abiertas (p. ej. «Cómo
+     * jugar» la primera vez) para que se vea. Si el navegador aún no permite
+     * sonido (no se ha tocado la pantalla), el barajado se ve igualmente en silencio.
+     */
     function chocolatear() {
-      if (chocolateando) return;
+      clearTimeout(chocolateoPendiente);
+      const intentar = () => {
+        if (chocolateando) return;
+        if (J.ui.hayModalAbierto()) return (chocolateoPendiente = setTimeout(intentar, 250));
+        ejecutarChocolateo();
+      };
+      chocolateoPendiente = setTimeout(intentar, 450);
+    }
+    function ejecutarChocolateo() {
+      if (chocolateando || partida.terminado) return;
       if (global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       chocolateando = true;
+      limpiarSeleccion();
       bloqueado = true;
       fila.classList.add('chocolateo');
       const PASOS = 6;
