@@ -81,7 +81,7 @@
         </div>
         <span class="flecha">›</span>
       </a>
-      <a class="juego" href="tonos/index.html#normal" data-prefijo="tonos">
+      <a class="juego" href="tonos/index.html" data-prefijo="tonos" data-nivel-extra="tonos-experto">
         <div class="icono" style="background:#1c1f3c;border:1px solid var(--borde)">
           <div class="mini-tonos">
             <i style="background:#ef4444"></i><i style="background:#f97316"></i><i style="background:#facc15"></i>
@@ -90,21 +90,7 @@
         </div>
         <div class="info">
           <h3>TONOS</h3>
-          <p>Descubre el orden secreto de los 6 colores.</p>
-          <div class="insignias"></div>
-        </div>
-        <span class="flecha">›</span>
-      </a>
-      <a class="juego" href="tonos/index.html#experto" data-prefijo="tonos-experto">
-        <div class="icono" style="background:#1c1f3c;border:1px solid var(--borde)">
-          <div class="mini-tonos">
-            <i style="background:#ef4444"></i><i style="background:#f97316"></i><i style="background:#facc15"></i>
-            <i style="background:#22c55e"></i><i style="background:#3b82f6"></i><i style="background:#a855f7"></i>
-          </div>
-        </div>
-        <div class="info">
-          <h3>TONOS EXPERTO 🔥</h3>
-          <p>Solo sabrás cuántas aciertas, no cuáles. Deducción pura.</p>
+          <p>Descubre el orden secreto de los 6 colores. Nivel Normal o 🔥 Experto.</p>
           <div class="insignias"></div>
         </div>
         <span class="flecha">›</span>
@@ -129,13 +115,18 @@
       document.querySelectorAll('.juego').forEach((tarjeta) => {
         const racha = new J.Racha(`${tarjeta.dataset.prefijo}:racha`);
         const d = racha.actualizar(hoy);
-        const hecho = racha.yaJugado(hoy);
+        // TONOS tiene un nivel Experto dentro del mismo juego: cuenta como hecho si se jugó cualquiera
+        const extra = tarjeta.dataset.nivelExtra ? new J.Racha(`${tarjeta.dataset.nivelExtra}:racha`) : null;
+        const dExtra = extra ? extra.actualizar(hoy) : null;
+        const hecho = racha.yaJugado(hoy) || (extra && extra.yaJugado(hoy));
+        if (dExtra) mejor = Math.max(mejor, dExtra.actual);
         if (!hecho) pendientes++;
         mejor = Math.max(mejor, d.actual);
         const habito = tarjeta.dataset.habito;
         tarjeta.querySelector('.insignias').innerHTML = `
           <span class="insignia ${hecho ? 'hecho' : 'pendiente'}">${hecho ? '✓ Hecho hoy' : habito ? '● Pendiente hoy' : `● Reto #${J.fecha.numero(hoy)} disponible`}</span>
-          ${d.actual ? `<span class="insignia">🔥 ${d.actual}</span>` : ''}`;
+          ${d.actual ? `<span class="insignia">🔥 ${d.actual}</span>` : ''}
+          ${dExtra && dExtra.actual ? `<span class="insignia">🔥 Experto ${dExtra.actual}</span>` : ''}`;
       });
       document.getElementById('resumen').textContent = pendientes
         ? `${mejor ? `🔥 Tu mejor racha activa: ${mejor} · ` : ''}${pendientes} ${pendientes === 1 ? 'reto pendiente' : 'retos pendientes'} hoy`
