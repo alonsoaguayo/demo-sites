@@ -264,6 +264,7 @@
       bloqueado = false;
       logrosRecientes = [];
       pintarTodo();
+      if (!partida.terminado && !partida.intentos.length) chocolatear();
       if (abrirResultado && partida.terminado) setTimeout(abrirEstadisticas, 350);
     }
 
@@ -379,6 +380,62 @@
         pista.textContent =
           seleccion !== null ? 'Ahora toca otra pieza para intercambiarlas' : 'Arrastra o toca dos piezas para intercambiarlas';
       }
+    }
+
+    /* ---------------------------- Chocolateo inicial ---------------------------- */
+    /**
+     * Baraja visualmente las piezas durante ~1,3 s antes de empezar, para que se
+     * entienda que hay que moverlas hasta dar con el orden oculto. Es solo una
+     * animación: al terminar, las piezas quedan en el orden inicial real.
+     */
+    let chocolateando = false;
+    function chocolatear() {
+      if (chocolateando) return;
+      if (global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      chocolateando = true;
+      bloqueado = true;
+      fila.classList.add('chocolateo');
+      const PASOS = 6;
+      const RITMO = 190; // ms entre movimientos
+      // Coloca las piezas en el orden dado animando el desplazamiento (técnica FLIP)
+      const colocarEn = (orden, dur) => {
+        const antes = new Map(P.map((p) => [p.id, elPieza[p.id].getBoundingClientRect()]));
+        orden.forEach((id, pos) => ranuras[pos].appendChild(elPieza[id]));
+        P.forEach((p) => {
+          const el = elPieza[p.id];
+          const r0 = antes.get(p.id);
+          const r1 = el.getBoundingClientRect();
+          el.style.transition = 'none';
+          el.style.transform = `translate(${r0.left - r1.left}px, ${r0.top - r1.top}px)`;
+        });
+        void fila.offsetWidth;
+        P.forEach((p) => {
+          const el = elPieza[p.id];
+          const salto = -14 - Math.random() * 22; // cada pieza "vuela" a distinta altura
+          el.style.transition = `transform ${dur}ms cubic-bezier(.3,.7,.4,1)`;
+          el.style.transform = `translateY(${salto}px) rotate(${(Math.random() - 0.5) * 24}deg)`;
+          setTimeout(() => (el.style.transform = ''), dur * 0.55);
+        });
+      };
+      for (let k = 0; k < PASOS; k++) {
+        setTimeout(() => {
+          colocarEn(J.azar.barajar(idsBase), RITMO);
+          sfx('intercambio');
+          J.ui.vibrar(8);
+        }, 250 + k * RITMO);
+      }
+      // Último paso: orden real de la partida
+      setTimeout(() => {
+        colocarEn(partida.orden, 260);
+        sfx('seleccion');
+      }, 250 + PASOS * RITMO);
+      setTimeout(() => {
+        P.forEach((p) => (elPieza[p.id].style.transition = ''));
+        fila.classList.remove('chocolateo');
+        chocolateando = false;
+        bloqueado = false;
+        actualizarMarcas();
+      }, 250 + PASOS * RITMO + 420);
     }
 
     /* ---------------------------- Intercambios ---------------------------- */
@@ -630,7 +687,9 @@
       partida = nuevaPartida(sol);
       guardar();
       seleccion = null;
+      movimientos = 0;
       pintarTodo();
+      chocolatear();
       J.ui.toast('¡Nueva secuencia! 🎯');
     }
 

@@ -282,3 +282,8 @@
 .nivel-experto .niveles button.activa { background: linear-gradient(135deg, #f97316, #dc2626); border-color: transparent; }
 /* En experto el contador de aciertos es la única pista: que destaque */
 .nivel-experto .h-cuenta { color: #fdba74; font-size: 1rem; }
+
+/* ---------- Chocolateo inicial (barajado de las piezas) ---------- */
+.fila-piezas.chocolateo .pieza { z-index: 5; cursor: wait; }
+.fila-piezas.chocolateo .figura { animation: none !important; }
+.fila-piezas.chocolateo .nombre { opacity: 0.35; transition: opacity 0.2s; }

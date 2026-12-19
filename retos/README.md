@@ -49,6 +49,7 @@ juegos/
 - Secuencia secreta con 6 colores: Rojo, Naranja, Amarillo, Verde, Azul y Morado.
 - Para reordenar: toca dos piezas o arrastra una sobre otra.
 - Solo se marcan con ✓ las posiciones correctas (Opción B). 8 intentos.
+- **Chocolateo inicial:** al abrir una partida sin empezar, al pedir una nueva secuencia o al cambiar de nivel, las piezas se barajan saltando durante ~1,5 s. Así se entiende que hay que moverlas.
 - La fila **«Secuencia secreta»** de arriba muestra 6 «?» que se destapan al acertar cada posición.
 - Mientras no hay intentos, se ven instrucciones visuales en 3 pasos.
 - **Nivel 🔥 Experto** (selector bajo las pestañas): solo dice **cuántas** piezas están en su sitio, nunca cuáles.
