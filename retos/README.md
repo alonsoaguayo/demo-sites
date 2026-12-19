@@ -48,6 +48,9 @@ juegos/
 - Solo se marcan con ✓ las posiciones correctas (Opción B). 8 intentos.
 - La fila **«Secuencia secreta»** de arriba muestra 6 «?» que se destapan al acertar cada posición.
 - Mientras no hay intentos, se ven instrucciones visuales en 3 pasos.
+- **Nivel 🔥 Experto** (selector bajo las pestañas): solo dice **cuántas** piezas están en su sitio, nunca cuáles.
+  Tiene 12 intentos, su propio reto diario y su propia racha. Al compartir solo muestra el número de aciertos.
+  Simulación: razonando a la perfección hacen falta unos 6 intentos de media (máximo 10).
 - **Aspecto de las piezas** (en ⚙️ Ajustes): botellas de refresco (por defecto), pelotas, gatitos o piruletas.
   Para añadir otro, agrega una entrada a `ASPECTOS` en `tonos.js`. Es un SVG coloreado con `var(--c)`.
 
@@ -57,8 +60,9 @@ juegos/
 - **Rachas y estadísticas:** racha actual y máxima, % de victorias, distribución de intentos, últimos 7 días y logros.
 - **Sonido:** cada acción tiene su efecto: tecla, revelado, acierto, error, victoria, intercambio… Además suena música suave de fondo.
   Se silencia con 🎵 en la cabecera o en Ajustes. Todo se sintetiza en el navegador, sin archivos.
-- **Guía:** tras 5 segundos sin tocar nada, lo que conviene hacer late, vibra, suena y muestra un globo explicativo.
-  En TONOS, además, una mano 👆 enseña cómo intercambiar. Se puede desactivar en Ajustes.
+- **Guía:** tras 5 segundos sin tocar nada, lo que conviene hacer se resalta, vibra y suena, y aparece un mensaje.
+  En LETRO el mensaje se escribe sobre la línea de estado, así nunca tapa el tablero ni el teclado.
+  En TONOS aparece un globo en una zona libre y una mano 👆 enseña cómo intercambiar. Se puede desactivar en Ajustes.
 - **Compartir:** el texto incluye el enlace del juego cuando está publicado en una web.
   ```
   LETRO #718 3/6

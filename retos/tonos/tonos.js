@@ -6,6 +6,7 @@
 
    Regla de feedback (Opción B): tras cada intento se marcan SOLO las
    posiciones correctas. Las incorrectas no dan ninguna información.
+   Nivel EXPERTO: solo se dice CUÁNTAS están en su sitio, no cuáles.
 
    Requiere: comun/nucleo.js, comun/racha.js, comun/compartir.js
    ========================================================================== */
@@ -89,16 +90,34 @@
     );
     const P = C.piezas;
     const N = P.length;
-    const M = C.maxIntentos;
+    // Niveles de dificultad: cada uno con su reto diario, su racha y sus intentos
+    const NIVELES = {
+      normal: { nombre: 'Normal', max: C.maxIntentos, prefijo: C.prefijo, sal: C.sal },
+      experto: { nombre: 'Experto', max: C.maxIntentosExperto || 12, prefijo: `${C.prefijo}-experto`, sal: `${C.sal}-experto` },
+    };
+    let nivel = J.almacen.leer(`${C.prefijo}:nivel`, 'normal') === 'experto' ? 'experto' : 'normal';
+    if (/experto/.test(location.hash)) nivel = 'experto';
+    else if (/normal/.test(location.hash)) nivel = 'normal';
+    const esExperto = () => nivel === 'experto';
+    let M = NIVELES[nivel].max;
     const porId = Object.fromEntries(P.map((p) => [p.id, p]));
     const idsBase = P.map((p) => p.id);
 
-    const racha = new J.Racha(`${C.prefijo}:racha`, { maxIntentos: M });
+    const rachas = {
+      normal: new J.Racha(`${NIVELES.normal.prefijo}:racha`, { maxIntentos: NIVELES.normal.max }),
+      experto: new J.Racha(`${NIVELES.experto.prefijo}:racha`, { maxIntentos: NIVELES.experto.max }),
+    };
+    let racha = rachas[nivel];
     const CLAVES = {
       modo: `${C.prefijo}:modo`,
-      diario: `${C.prefijo}:partida:diario`,
-      practica: `${C.prefijo}:partida:practica`,
+      nivel: `${C.prefijo}:nivel`,
       ayuda: `${C.prefijo}:ayuda-vista`,
+      get diario() {
+        return `${NIVELES[nivel].prefijo}:partida:diario`;
+      },
+      get practica() {
+        return `${NIVELES[nivel].prefijo}:partida:practica`;
+      },
     };
 
     let modo = J.almacen.leer(CLAVES.modo, 'diario') === 'practica' ? 'practica' : 'diario';
@@ -121,6 +140,10 @@
         <button role="tab" data-modo="diario">Diario</button>
         <button role="tab" data-modo="practica">Práctica</button>
       </nav>
+      <div class="niveles" role="radiogroup" aria-label="Nivel de dificultad">
+        <button role="radio" data-nivel="normal">🟢 Normal</button>
+        <button role="radio" data-nivel="experto">🔥 Experto</button>
+      </div>
       <p class="estado" id="estado" aria-live="polite"></p>
       <section class="secreto" id="secreto" aria-label="Secuencia secreta"></section>
       <section class="historial" id="historial" aria-label="Intentos anteriores"></section>
@@ -187,8 +210,9 @@
           <li><b>Arrastra</b> una pieza sobre otra, o <b>toca dos</b>, para intercambiarlas.</li>
           <li>Pulsa <b>Comprobar</b>. Las posiciones correctas se marcan con <span class="chip-ok">✓</span>.</li>
           <li>Las incorrectas <b>no se marcan</b>: ¡tendrás que deducirlo!</li>
-          <li>Tienes <b>${M} intentos</b> para descubrir el orden completo.</li>
+          <li>Tienes <b>${NIVELES.normal.max} intentos</b> para descubrir el orden completo.</li>
         </ul>
+        <p style="margin-top:10px"><b>🔥 Nivel Experto:</b> solo te decimos <b>cuántas</b> están en su sitio, nunca cuáles. Tienes ${NIVELES.experto.max} intentos y una racha propia. ¡Deducción pura!</p>
         ${C.ayudaExtra}
         <div class="separador"></div>
         <p><b>📅 Diario:</b> una secuencia al día, la misma para todos. ¡Mantén tu racha!</p>
@@ -197,7 +221,7 @@
     }
 
     /* ---------------------------- Partidas ---------------------------- */
-    const solucionDiaria = (dia) => J.azar.barajar(idsBase, J.azar.generador(J.azar.hash(`${C.sal}|${dia}`)));
+    const solucionDiaria = (dia) => J.azar.barajar(idsBase, J.azar.generador(J.azar.hash(`${NIVELES[nivel].sal}|${dia}`)));
     const nuevaPartida = (solucion, extra = {}) =>
       Object.assign({ solucion, orden: idsBase.slice(), intentos: [], terminado: false, ganado: false }, extra);
     const esValida = (g) =>
@@ -215,6 +239,15 @@
         const activa = b.dataset.modo === modo;
         b.classList.toggle('activa', activa);
         b.setAttribute('aria-selected', activa);
+      });
+      // Aplicar el nivel de dificultad
+      M = NIVELES[nivel].max;
+      racha = rachas[nivel];
+      app.classList.toggle('nivel-experto', esExperto());
+      app.querySelectorAll('[data-nivel]').forEach((b) => {
+        const activo = b.dataset.nivel === nivel;
+        b.classList.toggle('activa', activo);
+        b.setAttribute('aria-checked', activo);
       });
       if (modo === 'diario') {
         const hoy = J.fecha.hoy();
@@ -236,7 +269,7 @@
 
     /* ---------------------------- Dibujo ---------------------------- */
     /** ¿Se sabe (por algún intento) que esta pieza va en esta posición? */
-    const confirmada = (id, pos) => partida.intentos.some((t) => t.aciertos[pos] && t.orden[pos] === id);
+    const confirmada = (id, pos) => !esExperto() && partida.intentos.some((t) => t.aciertos[pos] && t.orden[pos] === id);
 
     function pintarTodo() {
       partida.orden.forEach((id, pos) => {
@@ -261,7 +294,11 @@
         <ol class="pasos">
           <li><b>1</b><span>Toca dos ${pluralPiezas()} para <b>cambiarlas de sitio</b> 🔄</span></li>
           <li><b>2</b><span>Pulsa <b>Comprobar</b> ✅</span></li>
-          <li><b>3</b><span>Las que estén en su sitio se marcan con ✓ y <b>se destapan arriba</b> 🔓</span></li>
+          ${
+            esExperto()
+              ? `<li><b>3</b><span>Solo verás <b>cuántas</b> están en su sitio, no cuáles. ¡Compara tus intentos y deduce! 🧠</span></li>`
+              : `<li><b>3</b><span>Las que estén en su sitio se marcan con ✓ y <b>se destapan arriba</b> 🔓</span></li>`
+          }
         </ol>
       </div>`;
     }
@@ -271,7 +308,7 @@
     function pintarSecreto(animar = true) {
       const conocidas = new Set();
       const huecos = partida.solucion.map((idSol, pos) => {
-        const t = partida.intentos.find((x) => x.aciertos[pos]);
+        const t = esExperto() ? null : partida.intentos.find((x) => x.aciertos[pos]);
         const id = partida.terminado ? idSol : t ? t.orden[pos] : null;
         if (!id) return `<span class="hueco" title="Posición ${pos + 1}: desconocida">?</span>`;
         conocidas.add(pos);
@@ -281,7 +318,7 @@
       });
       conocidasAntes = conocidas;
       const total = conocidas.size;
-      secreto.innerHTML = `<span class="secreto-tit">${partida.terminado ? (partida.ganado ? '🔓 ¡Secuencia descubierta!' : '🔓 La secuencia era') : `🔒 Secuencia secreta · ${total}/${N}`}</span>
+      secreto.innerHTML = `<span class="secreto-tit">${partida.terminado ? (partida.ganado ? '🔓 ¡Secuencia descubierta!' : '🔓 La secuencia era') : esExperto() ? '🔒 Secuencia secreta · nivel experto' : `🔒 Secuencia secreta · ${total}/${N}`}</span>
         <div class="secreto-fila">${huecos.join('')}</div>`;
     }
 
@@ -292,7 +329,7 @@
         <div class="h-piezas">${t.orden
           .map(
             (id, p) =>
-              `<span class="h-punto ${t.aciertos[p] ? 'ok' : ''} "" style="--c:${porId[id].color};--d:${p * 60}ms" title="${porId[id].nombre}${t.aciertos[p] ? ' ✓' : ''}"></span>`
+              `<span class="h-punto ${t.aciertos[p] && !esExperto() ? 'ok' : ''}" style="--c:${porId[id].color};--d:${p * 60}ms" title="${porId[id].nombre}${t.aciertos[p] && !esExperto() ? ' ✓' : ''}"></span>`
           )
           .join('')}</div>
         <span class="h-cuenta">${n}/${N}</span>
@@ -516,7 +553,8 @@
           el.classList.remove('revisar');
           void el.offsetWidth;
           el.classList.add('revisar');
-          if (aciertos[pos]) {
+          // En experto no se delata qué piezas aciertan (ni con brillo, ni sonido, ni vibración)
+          if (aciertos[pos] && !esExperto()) {
             el.classList.add('correcta');
             J.ui.vibrar(12);
             sfx('acierto', contados);
@@ -524,6 +562,8 @@
           }
         }, pos * 140);
       });
+      if (esExperto())
+        for (let k = 0; k < n; k++) setTimeout(() => (sfx('acierto', k), J.ui.vibrar(12)), N * 140 + k * 160);
       setTimeout(() => {
         const vacio = historial.querySelector('.historial-vacio');
         if (vacio) vacio.remove();
@@ -597,14 +637,20 @@
     /* ---------------------------- Resultado ---------------------------- */
     function textoCompartir() {
       const n = partida.intentos.length;
-      const titulo = modo === 'diario' ? `${C.nombre} #${J.fecha.numero(partida.dia)}` : `${C.nombre} (práctica)`;
+      const nombre = esExperto() ? `${C.nombre} EXPERTO` : C.nombre;
+      const titulo = modo === 'diario' ? `${nombre} #${J.fecha.numero(partida.dia)}` : `${nombre} (práctica)`;
       const linea = partida.ganado
         ? `Resuelto en ${n} ${n === 1 ? 'intento' : 'intentos'}`
         : `Sin resolver (X/${M})`;
       return J.Compartir.texto({
         titulo,
         lineas: [linea],
-        filas: partida.intentos.map((t) => t.aciertos.map((a) => (a ? 'si' : 'no'))),
+        // En experto solo se comparte el número de aciertos de cada intento
+        filas: partida.intentos.map((t) =>
+          esExperto()
+            ? t.aciertos.map((_, i) => (i < t.aciertos.filter(Boolean).length ? 'si' : 'no'))
+            : t.aciertos.map((a) => (a ? 'si' : 'no'))
+        ),
         mapa: J.Compartir.MAPAS.posiciones,
         pie: modo === 'diario' && racha.datos.actual > 0 ? `🔥 Racha: ${racha.datos.actual}` : '',
         enlace: J.Compartir.enlace(C.rutaPublica),
@@ -665,6 +711,16 @@
         if (b.dataset.modo !== modo && !bloqueado) cargarModo(b.dataset.modo);
       })
     );
+    app.querySelectorAll('[data-nivel]').forEach((b) =>
+      b.addEventListener('click', () => {
+        b.blur();
+        if (b.dataset.nivel === nivel || bloqueado) return;
+        nivel = b.dataset.nivel;
+        J.almacen.guardar(CLAVES.nivel, nivel);
+        cargarModo(modo);
+        J.ui.toast(esExperto() ? '🔥 Nivel Experto: solo sabrás cuántas aciertas' : '🟢 Nivel Normal', 2200);
+      })
+    );
     app.querySelector('[data-accion="ayuda"]').addEventListener('click', () => J.ui.abrir('m-ayuda'));
     app.querySelector('[data-accion="stats"]').addEventListener('click', abrirEstadisticas);
     app.querySelector('[data-accion="ajustes"]').addEventListener('click', () => J.ui.abrir('m-ajustes'));
@@ -719,7 +775,12 @@
               : { el: secreto, texto: `Adivina el orden secreto de estos ${N} colores 🔒` };
           }
           return a !== b && veces % 2 === 0
-            ? { el: piezaEn(a), extra: [piezaEn(b)], mano: [piezaEn(a), piezaEn(b)], texto: 'Mueve las que no tienen ✓ y vuelve a comprobar' }
+            ? {
+                el: piezaEn(a),
+                extra: [piezaEn(b)],
+                mano: [piezaEn(a), piezaEn(b)],
+                texto: esExperto() ? 'Cambia dos de sitio y fíjate si sube o baja el número de aciertos' : 'Mueve las que no tienen ✓ y vuelve a comprobar',
+              }
             : { el: btnComprobar, texto: 'Cambia algo de sitio y pulsa Comprobar' };
         },
       });

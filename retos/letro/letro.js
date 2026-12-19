@@ -624,26 +624,24 @@
     if (J.guia)
       J.guia({
         retraso: 5000,
+        // El mensaje se escribe sobre la línea de estado: nunca tapa el tablero ni el teclado
+        zona: estado,
         paso(veces) {
           if (bloqueado || partida.terminado) return null;
           const f = partida.intentos.length;
           const len = [...escrito].length;
-          if (len === N) return { el: teclas.ENVIAR, texto: '¡Pulsa ENVIAR para comprobar tu palabra!' };
-          if (len > 0)
-            return { el: casilla(f, len), texto: `Te ${N - len === 1 ? 'falta 1 letra' : `faltan ${N - len} letras`}. ¡Sigue escribiendo!` };
+          if (len === N) return { el: teclas.ENVIAR, texto: '👉 ¡Pulsa ENVIAR!' };
+          if (len > 0) return { el: filas[f], suave: true, texto: `✍️ Te ${N - len === 1 ? 'falta 1 letra' : `faltan ${N - len} letras`}` };
           const pista = conPistas ? estadoBotonPista() : { disponible: false };
           if (pista.disponible && veces % 2 === 1)
-            return { el: concepto.querySelector('#btn-pista'), texto: '¿Atascado? Pulsa aquí para recibir una pista 💡' };
+            return { el: concepto.querySelector('#btn-pista'), texto: '💡 ¿Atascado? Pide una pista' };
           if (f === 0) {
             const txt = concepto && concepto.querySelector('.concepto-txt');
             return veces % 2 === 0 && txt
-              ? { el: txt, texto: '🧠 Lee el concepto: describe la palabra secreta sin decirla' }
-              : { el: filas[0], extra: [teclado], texto: `Escribe una palabra de ${N} letras con el teclado ⌨️` };
+              ? { el: txt, suave: true, texto: '🧠 Lee el concepto y piensa' }
+              : { el: teclado, suave: true, texto: `⌨️ Escribe una palabra de ${N} letras` };
           }
-          return {
-            el: filas[f],
-            texto: veces % 2 === 0 ? 'Prueba otra palabra: 🟩 bien colocada, 🟨 en otro sitio' : 'Usa las letras verdes y amarillas en tu siguiente intento',
-          };
+          return { el: filas[f], suave: true, texto: veces % 2 === 0 ? '🟩🟨 Usa los colores en tu próxima palabra' : '⌨️ Prueba otra palabra' };
         },
       });
     if (!J.almacen.leer(CLAVES.ayuda, false)) {

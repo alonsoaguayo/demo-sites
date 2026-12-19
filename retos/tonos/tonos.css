@@ -266,3 +266,19 @@
   .cuerpo { height: clamp(56px, 14vh, 84px); }
   .btn-comprobar { padding: 11px 22px; }
 }
+
+/* ---------- Selector de nivel ---------- */
+.niveles { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.niveles button {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--texto-suave);
+  border: 1px solid var(--borde);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.niveles button.activa { color: #fff; background: var(--superficie-2); border-color: #8b8fd1; }
+.nivel-experto .niveles button.activa { background: linear-gradient(135deg, #f97316, #dc2626); border-color: transparent; }
+/* En experto el contador de aciertos es la única pista: que destaque */
+.nivel-experto .h-cuenta { color: #fdba74; font-size: 1rem; }

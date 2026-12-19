@@ -12,28 +12,31 @@
    `paso` puede devolver null si ahora no procede ayudar (animaciones, fin…).
    `veces` cuenta cuántas ayudas se han mostrado (para alternar consejos).
    `mano` (opcional): dos elementos entre los que se anima una mano 👆.
+   `suave` (opcional): el elemento solo brilla, sin agrandarse.
+   Opción `zona`: si se indica un elemento, el texto se escribe DENTRO de él
+   (encima de su contenido) en lugar de en un globo flotante, para no tapar
+   nada útil del juego. Úsala con una zona prescindible (p. ej. la línea de estado).
    Requiere: nucleo.js (sonido.js opcional)
    ========================================================================== */
 (function (global) {
   'use strict';
   const J = global.Juegos;
 
-  J.guia = function ({ retraso = 5000, paso }) {
+  J.guia = function ({ retraso = 5000, paso, zona = null }) {
     let ultima = Date.now();
     let visible = null; // { el, globo, mano }
     let veces = 0;
 
     function ocultar() {
       if (!visible) return;
-      visible.el.classList.remove('guia-latido');
-      (visible.extra || []).forEach((x) => x.classList.remove('guia-latido'));
+      [visible.el, ...(visible.extra || [])].forEach((x) => x.classList.remove('guia-latido', 'guia-brillo'));
       visible.globo.remove();
       if (visible.mano) visible.mano.remove();
       visible = null;
     }
 
     function colocar() {
-      if (!visible) return;
+      if (!visible || zona) return;
       const r = visible.el.getBoundingClientRect();
       const g = visible.globo;
       const ancho = g.offsetWidth;
@@ -63,12 +66,12 @@
 
     function mostrar(p) {
       const globo = document.createElement('div');
-      globo.className = 'guia-globo';
+      globo.className = zona ? 'guia-linea' : 'guia-globo';
       globo.setAttribute('role', 'status');
       globo.textContent = p.texto;
-      document.body.appendChild(globo);
-      p.el.classList.add('guia-latido');
-      (p.extra || []).forEach((x) => x.classList.add('guia-latido'));
+      (zona || document.body).appendChild(globo);
+      const clase = p.suave ? 'guia-brillo' : 'guia-latido';
+      [p.el, ...(p.extra || [])].forEach((x) => x.classList.add(clase));
       visible = { el: p.el, extra: p.extra, globo, mano: p.mano ? animarMano(p.mano[0], p.mano[1]) : null };
       colocar();
       veces++;
