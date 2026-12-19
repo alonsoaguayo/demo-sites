@@ -1,7 +1,7 @@
 /* ==========================================================================
    LETRO — motor del juego
    Juegos.iniciarLetro(opciones) dibuja el juego completo dentro de #app.
-   Opciones permiten crear variantes (p. ej. "LETRO Coral") sin tocar el motor.
+   Las opciones permiten crear variantes (otra lista de palabras, más intentos…) sin tocar el motor.
    Requiere: comun/nucleo.js, comun/racha.js, comun/compartir.js
    ========================================================================== */
 (function (global) {
@@ -330,6 +330,7 @@
       const b = estadoBotonPista();
       if (!b.disponible) {
         if (b.faltan) {
+          sfx('error');
           J.ui.toast(`🔒 Haz ${b.faltan} ${b.faltan === 1 ? 'intento más' : 'intentos más'} para desbloquearla. ¡Piensa en el concepto!`, 2200);
           const btn = concepto.querySelector('#btn-pista');
           btn.classList.remove('sacudir');
@@ -342,6 +343,7 @@
       if (partida.pistas === 2) partida.letraPista = elegirLetraPista();
       guardar();
       J.ui.vibrar(20);
+      sfx('pista');
       pintarConcepto(true);
     }
 
@@ -366,6 +368,9 @@
       }
     }
 
+    /** Efecto de sonido (si sonido.js está cargado). */
+    const sfx = (nombre, i) => J.sonido && J.sonido.efecto(nombre, i);
+
     /* ---------------------------- Entrada ---------------------------- */
     function escribir(letra) {
       if (bloqueado || partida.terminado || [...escrito].length >= N) return;
@@ -377,12 +382,14 @@
       el.classList.remove('pop');
       void el.offsetWidth; // reinicia la animación
       el.classList.add('pop');
+      sfx('tecla');
     }
 
     function borrar() {
       if (bloqueado || partida.terminado || !escrito) return;
       escrito = [...escrito].slice(0, -1).join('');
       pintarFilaActual();
+      sfx('borrar');
     }
 
     function sacudir() {
@@ -391,6 +398,7 @@
       void fila.offsetWidth;
       fila.classList.add('sacudir');
       J.ui.vibrar([30, 40, 30]);
+      sfx('error');
     }
 
     function enviar() {
@@ -401,6 +409,7 @@
         return;
       }
       const intento = escrito;
+      sfx('enviar');
       const res = evaluar(intento, partida.solucion);
       const f = partida.intentos.length;
       partida.intentos.push(intento);
@@ -432,6 +441,7 @@
           setTimeout(() => el.classList.add('girar'), c * RETARDO_GIRO);
           setTimeout(() => {
             pintarCasilla(el, l, res[c]);
+            sfx(res[c], c);
             if (res[c] === 'verde') J.ui.vibrar(12);
           }, c * RETARDO_GIRO + 250);
         });
@@ -461,6 +471,7 @@
       [...fila.children].forEach((el, i) => el.style.setProperty('--i', i));
       fila.classList.add('baile');
       J.ui.vibrar([40, 60, 40, 60, 120]);
+      sfx('victoria');
       setTimeout(() => J.ui.confeti(), 250);
       avisarLogros(nuevosLogros);
       setTimeout(abrirEstadisticas, 1900);
@@ -469,6 +480,7 @@
     function perder(nuevosLogros) {
       J.ui.toast(`La palabra era ${partida.solucion}`, 3200);
       J.ui.vibrar(150);
+      sfx('derrota');
       avisarLogros(nuevosLogros);
       setTimeout(abrirEstadisticas, 2000);
     }
@@ -606,6 +618,34 @@
     /* ---------------------------- Arranque ---------------------------- */
     if (/practica/.test(location.hash)) modo = 'practica';
     cargarModo(modo, { abrirResultado: true });
+
+    /* ---------------------------- Guía por inactividad ---------------------------- */
+    // Si el jugador se queda quieto 5 s, se le indica qué hacer a continuación.
+    if (J.guia)
+      J.guia({
+        retraso: 5000,
+        paso(veces) {
+          if (bloqueado || partida.terminado) return null;
+          const f = partida.intentos.length;
+          const len = [...escrito].length;
+          if (len === N) return { el: teclas.ENVIAR, texto: '¡Pulsa ENVIAR para comprobar tu palabra!' };
+          if (len > 0)
+            return { el: casilla(f, len), texto: `Te ${N - len === 1 ? 'falta 1 letra' : `faltan ${N - len} letras`}. ¡Sigue escribiendo!` };
+          const pista = conPistas ? estadoBotonPista() : { disponible: false };
+          if (pista.disponible && veces % 2 === 1)
+            return { el: concepto.querySelector('#btn-pista'), texto: '¿Atascado? Pulsa aquí para recibir una pista 💡' };
+          if (f === 0) {
+            const txt = concepto && concepto.querySelector('.concepto-txt');
+            return veces % 2 === 0 && txt
+              ? { el: txt, texto: '🧠 Lee el concepto: describe la palabra secreta sin decirla' }
+              : { el: filas[0], extra: [teclado], texto: `Escribe una palabra de ${N} letras con el teclado ⌨️` };
+          }
+          return {
+            el: filas[f],
+            texto: veces % 2 === 0 ? 'Prueba otra palabra: 🟩 bien colocada, 🟨 en otro sitio' : 'Usa las letras verdes y amarillas en tu siguiente intento',
+          };
+        },
+      });
     if (!J.almacen.leer(CLAVES.ayuda, false)) {
       J.almacen.guardar(CLAVES.ayuda, true);
       setTimeout(() => J.ui.abrir('m-ayuda'), 300);

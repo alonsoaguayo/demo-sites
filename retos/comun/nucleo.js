@@ -44,7 +44,7 @@
     // urlPublica: dirección donde está publicado el juego (p. ej. GitHub Pages).
     // Se añade al texto compartido. Si se deja vacía y la página se abre desde
     // una web pública, se usa la dirección de la propia página.
-    { zonaHoraria: 'Europe/Madrid', vibracion: true, sonido: true, urlPublica: '' },
+    { zonaHoraria: 'Europe/Madrid', vibracion: true, sonido: true, musica: true, guia: true, urlPublica: '' },
     global.JUEGOS_CONFIG || {},
     J.almacen.leer(CLAVE_CONFIG, {})
   );
@@ -54,6 +54,8 @@
       zonaHoraria: J.config.zonaHoraria,
       vibracion: J.config.vibracion,
       sonido: J.config.sonido,
+      musica: J.config.musica,
+      guia: J.config.guia,
     });
   };
 
@@ -172,6 +174,8 @@
     ajustes: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
     cerrar: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
     compartir: svg('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>'),
+    musica: svg('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+    musicaNo: svg('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M3 3l18 18"/>'),
     borrar: svg('<path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-5 6M12 9l5 6"/>'),
   };
 
@@ -206,6 +210,7 @@
         <a class="icono-btn" href="${inicio}" aria-label="Volver al inicio">${J.iconos.inicio}</a>
         <button class="icono-btn" data-accion="ayuda" aria-label="Cómo jugar">${J.iconos.ayuda}</button>
         <h1 class="logo">${nombre}</h1>
+        <button class="icono-btn" data-accion="sonido" aria-label="Música">${J.config.musica ? J.iconos.musica : J.iconos.musicaNo}</button>
         <button class="icono-btn" data-accion="stats" aria-label="Estadísticas">${J.iconos.estadisticas}</button>
         <button class="icono-btn" data-accion="ajustes" aria-label="Ajustes">${J.iconos.ajustes}</button>
       </header>`;
@@ -261,8 +266,8 @@
     },
 
     /** Contenido del modal de ajustes (compartido). */
-    htmlAjustes() {
-      return `
+    htmlAjustes(extra = '') {
+      return `${extra}
         <div class="ajuste">
           <div><b>Cambio de día</b><p class="suave">Cuándo aparece el nuevo reto diario.</p></div>
           <select id="aj-zona" aria-label="Cambio de día">
@@ -275,8 +280,16 @@
           <input type="checkbox" class="interruptor" id="aj-vibracion">
         </label>
         <label class="ajuste">
-          <div><b>Sonido</b><p class="suave">Efectos sonoros (donde los haya).</p></div>
+          <div><b>Efectos de sonido</b><p class="suave">Al tocar botones, letras y piezas.</p></div>
           <input type="checkbox" class="interruptor" id="aj-sonido">
+        </label>
+        <label class="ajuste">
+          <div><b>Música</b><p class="suave">Melodía suave de fondo.</p></div>
+          <input type="checkbox" class="interruptor" id="aj-musica">
+        </label>
+        <label class="ajuste">
+          <div><b>Ayudas en pantalla</b><p class="suave">Si te quedas quieto unos segundos, te indicamos qué hacer.</p></div>
+          <input type="checkbox" class="interruptor" id="aj-guia">
         </label>
         <p class="suave centro" style="margin-top:14px">Tus datos se guardan solo en este dispositivo.</p>`;
     },
@@ -296,10 +309,22 @@
         J.ui.vibrar(20);
       });
       son.addEventListener('change', () => J.guardarConfig({ sonido: son.checked }));
+      const mus = document.getElementById('aj-musica');
+      const gui = document.getElementById('aj-guia');
+      mus.checked = !!J.config.musica;
+      gui.checked = J.config.guia !== false;
+      mus.addEventListener('change', () => (J.sonido ? J.sonido.musica.activar(mus.checked) : J.guardarConfig({ musica: mus.checked })));
+      gui.addEventListener('change', () => J.guardarConfig({ guia: gui.checked }));
+      // Mantener sincronizado el interruptor si se cambia desde la cabecera
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-accion="sonido"]')) setTimeout(() => (mus.checked = !!J.config.musica));
+      });
     },
 
     vibrar(patron) {
       if (!J.config.vibracion || !navigator.vibrate) return;
+      // El navegador solo permite vibrar después del primer toque del usuario
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
       try {
         navigator.vibrate(patron);
       } catch (e) {}
@@ -375,31 +400,5 @@
     },
   };
 
-  /* ------------------------------------------------------------------------
-     Sonido con Web Audio (gratis, sin archivos de audio)
-     ------------------------------------------------------------------------ */
-  let contextoAudio = null;
-  J.audio = {
-    nota(frecuencia, duracion = 0.45, retraso = 0, volumen = 0.18) {
-      if (!J.config.sonido) return;
-      try {
-        contextoAudio = contextoAudio || new (global.AudioContext || global.webkitAudioContext)();
-        if (contextoAudio.state === 'suspended') contextoAudio.resume();
-        const t = contextoAudio.currentTime + retraso;
-        const osc = contextoAudio.createOscillator();
-        const gan = contextoAudio.createGain();
-        osc.type = 'triangle';
-        osc.frequency.value = frecuencia;
-        gan.gain.setValueAtTime(0.0001, t);
-        gan.gain.exponentialRampToValueAtTime(volumen, t + 0.02);
-        gan.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
-        osc.connect(gan).connect(contextoAudio.destination);
-        osc.start(t);
-        osc.stop(t + duracion + 0.05);
-      } catch (e) {}
-    },
-    arpegio(frecuencias, paso = 0.12) {
-      frecuencias.forEach((f, i) => J.audio.nota(f, 1.2, i * paso, 0.14));
-    },
-  };
+  // El sonido (efectos, música y J.audio) vive en sonido.js
 })(window);

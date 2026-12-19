@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d0e1c">
-  <meta name="description" content="Retos diarios en español: LETRO, TONOS y mini-retos para coros.">
+  <meta name="description" content="Retos diarios en español: LETRO y TONOS.">
   <title>Retos diarios · LETRO y TONOS</title>
-  <meta name="claude:search" content="Portada de retos diarios en español con tarjetas para LETRO, TONOS y mini-retos para coros. Muestra la racha de cada juego y qué retos quedan pendientes hoy. Estilo oscuro con tarjetas de colores.">
+  <meta name="claude:search" content="Portada de retos diarios en español con tarjetas para LETRO y TONOS. Muestra la racha de cada juego y qué retos quedan pendientes hoy. Estilo oscuro con tarjetas de colores.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%238b5cf6'/><text x='50' y='70' font-size='58' text-anchor='middle'>🧩</text></svg>">
   <link rel="stylesheet" href="comun/base.css">
   <style>
@@ -57,7 +57,7 @@
     footer { text-align: center; color: var(--texto-suave); font-size: .78rem; margin-top: 30px; line-height: 1.6; }
   </style>
 </head>
-<body>
+<body data-sin-musica>
   <main class="inicio">
     <header class="cabecera">
       <span class="logo">RETOS</span>
@@ -97,36 +97,6 @@
       </a>
     </section>
 
-    <section class="seccion">
-      <h2>Para coros · Gestión de Coros</h2>
-      <a class="juego" href="coros/armonia.html" data-prefijo="armonia">
-        <div class="icono" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">🎵</div>
-        <div class="info">
-          <h3>ARMONÍA</h3>
-          <p>Encuentra la formación secreta de las 6 voces del coro.</p>
-          <div class="insignias"></div>
-        </div>
-        <span class="flecha">›</span>
-      </a>
-      <a class="juego" href="coros/letro-coral.html" data-prefijo="letro-coral">
-        <div class="icono" style="background:linear-gradient(135deg,#ec4899,#be185d)">♪</div>
-        <div class="info">
-          <h3>LETRO CORAL</h3>
-          <p>La palabra musical del día para coristas.</p>
-          <div class="insignias"></div>
-        </div>
-        <span class="flecha">›</span>
-      </a>
-      <a class="juego" href="coros/diario-ensayo.html" data-prefijo="ensayo" data-habito="1">
-        <div class="icono" style="background:linear-gradient(135deg,#f97316,#c2410c)">🔥</div>
-        <div class="info">
-          <h3>DIARIO DE ENSAYO</h3>
-          <p>Registra tu práctica diaria y mantén la racha.</p>
-          <div class="insignias"></div>
-        </div>
-        <span class="flecha">›</span>
-      </a>
-    </section>
 
     <footer>
       Gratis, sin anuncios y sin registro.<br>Tus datos se guardan solo en este dispositivo.
@@ -134,6 +104,7 @@
   </main>
 
   <script src="comun/nucleo.js"></script>
+  <script src="comun/sonido.js"></script>
   <script src="comun/racha.js"></script>
   <script>
     (function () {

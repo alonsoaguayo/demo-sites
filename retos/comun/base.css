@@ -290,3 +290,68 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- Guía (ayuda cuando el jugador se queda quieto) ---------- */
+.guia-latido {
+  animation: guiaLatido 1.1s ease-in-out infinite !important;
+  position: relative;
+  z-index: 30;
+}
+@keyframes guiaLatido {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+  50% { transform: scale(1.07); box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.45), 0 0 26px rgba(250, 204, 21, 0.55); }
+}
+.guia-globo {
+  position: fixed;
+  z-index: 75;
+  max-width: min(300px, calc(100vw - 20px));
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fde047;
+  color: #1c1400;
+  font-weight: 800;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  animation: guiaGlobo 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.5), guiaFlota 2s ease-in-out 0.4s infinite;
+}
+.guia-globo::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--flecha, 50%) - 8px);
+  bottom: -7px;
+  border: 8px solid transparent;
+  border-bottom: 0;
+  border-top-color: #fde047;
+}
+.guia-globo.abajo::after { bottom: auto; top: -7px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fde047; }
+@keyframes guiaGlobo { from { opacity: 0; transform: scale(0.6) translateY(8px); } }
+@keyframes guiaFlota { 50% { transform: translateY(-4px); } }
+.guia-mano {
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 76;
+  font-size: 30px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+  animation: guiaMano 2.4s ease-in-out infinite;
+}
+@keyframes guiaMano {
+  0% { transform: translate(var(--x1), var(--y1)) scale(1); opacity: 0; }
+  10% { opacity: 1; }
+  20% { transform: translate(var(--x1), var(--y1)) scale(0.82); }
+  30% { transform: translate(var(--x1), var(--y1)) scale(1); }
+  60% { transform: translate(var(--x2), var(--y2)) scale(1); }
+  70% { transform: translate(var(--x2), var(--y2)) scale(0.82); }
+  80% { transform: translate(var(--x2), var(--y2)) scale(1); opacity: 1; }
+  100% { transform: translate(var(--x2), var(--y2)); opacity: 0; }
+}
+
+/* Cabecera con 6 botones en móviles estrechos */
+@media (max-width: 400px) {
+  .barra .icono-btn { width: 36px; height: 36px; }
+  .barra .icono-btn svg { width: 20px; height: 20px; }
+  .logo { font-size: clamp(1.1rem, 6.2vw, 1.65rem); letter-spacing: 0.14em; }
+}

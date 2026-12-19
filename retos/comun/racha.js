@@ -4,8 +4,7 @@
      const racha = new Juegos.Racha('mi-juego:racha', { maxIntentos: 6 });
      racha.registrar(Juegos.fecha.hoy(), { ganado: true, intentos: 3 });
      racha.actualizar(hoy).actual   // racha vigente
-   Sirve igual para juegos y para hábitos (p. ej. práctica diaria de un coro:
-   registrar({ ganado: true }) = "hoy he practicado").
+   Se puede reutilizar en cualquier juego diario.
    Requiere: nucleo.js
    ========================================================================== */
 (function (global) {
@@ -181,10 +180,9 @@
     constancia: [
       'La constancia vence al talento.',
       'Un poco cada día suena mejor que mucho un solo día.',
-      'Cada ensayo cuenta.',
-      'Las grandes voces se construyen día a día.',
-      'Lo que se practica, se afina.',
-      'Pequeños pasos, gran armonía.',
+      'Cada día cuenta.',
+      'Las grandes rachas se construyen día a día.',
+      'Pequeños pasos, grandes logros.',
       'Hoy también suma.',
       'La disciplina es el puente entre las metas y los logros.',
     ],

@@ -1,8 +1,8 @@
 /* ==========================================================================
    TONOS — motor de "descubre el orden"
    Juegos.iniciarOrden(opciones) dibuja el juego completo dentro de #app.
-   El mismo motor sirve para TONOS (colores) y para variantes como ARMONÍA
-   (voces de un coro): solo cambian las piezas y los textos.
+   Las piezas (colores) y su aspecto (refrescos, pelotas, gatitos, piruletas)
+   se configuran sin tocar el motor.
 
    Regla de feedback (Opción B): tras cada intento se marcan SOLO las
    posiciones correctas. Las incorrectas no dan ninguna información.
@@ -13,6 +13,62 @@
   'use strict';
   const J = global.Juegos;
 
+  /* ------------------------------------------------------------------------
+     ASPECTOS de las piezas (elegibles en Ajustes). Dibujados en SVG/CSS y
+     coloreados con la variable --c de cada pieza: no usan imágenes externas.
+     ------------------------------------------------------------------------ */
+  const oscuro = (p) => `color-mix(in srgb,var(--c) ${p}%,#000)`;
+  const ASPECTOS = {
+    refresco: {
+      nombre: 'Botellas de refresco',
+      plural: 'botellas',
+      html: () => `<svg class="figura fig-refresco" viewBox="0 0 40 100" aria-hidden="true">
+        <rect x="14" y="1" width="12" height="7" rx="2" style="fill:${oscuro(55)}"/>
+        <path d="M15 8h10v7c0 5 9 9 9 20v10c0 4-3 6-3 9s3 5 3 9v26c0 5-3 8-8 8H14c-5 0-8-3-8-8V63c0-4 3-6 3-9s-3-5-3-9V35c0-11 9-15 9-20z" style="fill:var(--c)"/>
+        <path d="M27 40v52c4 0 6-2 6-6V64c-2-3-2-7 0-10V36c0-6-3-10-6-13z" style="fill:${oscuro(78)}"/>
+        <rect x="6.5" y="64" width="27" height="14" style="fill:#fff;opacity:.9"/>
+        <path d="M7 72c5-5 9 3 14-1s8-4 12 0" style="fill:none;stroke:var(--c);stroke-width:2.6"/>
+        <path d="M11 36c0-7 4-10 6-14M10 84v8" style="fill:none;stroke:#fff;stroke-opacity:.5;stroke-width:2.6;stroke-linecap:round"/>
+      </svg>`,
+    },
+    pelota: {
+      nombre: 'Pelotas',
+      plural: 'pelotas',
+      html: () => `<span class="figura fig-pelota" aria-hidden="true"><span class="costura"></span></span>`,
+    },
+    gatito: {
+      nombre: 'Gatitos',
+      plural: 'gatitos',
+      html: () => `<svg class="figura fig-gato" viewBox="0 0 60 74" aria-hidden="true">
+        <path d="M45 64c11 2 14-8 9-14" style="fill:none;stroke:${oscuro(80)};stroke-width:5;stroke-linecap:round"/>
+        <ellipse cx="30" cy="54" rx="18" ry="16" style="fill:var(--c)"/>
+        <ellipse cx="30" cy="58" rx="9" ry="10" style="fill:#fff;opacity:.35"/>
+        <ellipse cx="22" cy="69" rx="6" ry="3.6" style="fill:${oscuro(80)}"/>
+        <ellipse cx="38" cy="69" rx="6" ry="3.6" style="fill:${oscuro(80)}"/>
+        <path d="M13 22L15 3l13 11zM47 22L45 3L32 14z" style="fill:var(--c)"/>
+        <path d="M17 16l1-8 6 5zM43 16l-1-8-6 5z" style="fill:#ffb3c7;opacity:.85"/>
+        <circle cx="30" cy="27" r="17" style="fill:var(--c)"/>
+        <ellipse cx="23.5" cy="26" rx="3.8" ry="4.6" fill="#fff"/><ellipse cx="36.5" cy="26" rx="3.8" ry="4.6" fill="#fff"/>
+        <circle cx="24.2" cy="27" r="2.3" fill="#1b1b2b"/><circle cx="37.2" cy="27" r="2.3" fill="#1b1b2b"/>
+        <circle cx="25" cy="26" r=".8" fill="#fff"/><circle cx="38" cy="26" r=".8" fill="#fff"/>
+        <path d="M28 33h4l-2 2.4z" fill="#ff7aa2"/>
+        <path d="M30 35.4c-1 2-3 2-4.2 1M30 35.4c1 2 3 2 4.2 1" stroke="#1b1b2b" stroke-width="1" fill="none" stroke-linecap="round"/>
+        <path d="M21 33l-10-1.5M21 35.5l-10 2M39 33l10-1.5M39 35.5l10 2" stroke="#fff" stroke-opacity=".75" stroke-width="1"/>
+      </svg>`,
+    },
+    piruleta: {
+      nombre: 'Piruletas',
+      plural: 'piruletas',
+      html: () => `<svg class="figura fig-piruleta" viewBox="0 0 50 100" aria-hidden="true">
+        <rect x="23" y="42" width="4" height="56" rx="2" fill="#eef0f7"/>
+        <circle cx="25" cy="25" r="23" style="fill:var(--c)"/>
+        <path d="M25 25a2.5 2.5 0 0 1 5 0a5 5 0 0 1-10 0a7.5 7.5 0 0 1 15 0a10 10 0 0 1-20 0a12.5 12.5 0 0 1 25 0a15 15 0 0 1-30 0a17.5 17.5 0 0 1 35 0" stroke="#fff" stroke-opacity=".75" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="16" cy="13" rx="5" ry="3" fill="#fff" opacity=".5" transform="rotate(-35 16 13)"/>
+      </svg>`,
+    },
+  };
+  J.ASPECTOS_TONOS = ASPECTOS;
+
   J.iniciarOrden = function (opciones) {
     const C = Object.assign(
       {
@@ -20,15 +76,14 @@
         prefijo: 'tonos',
         sal: 'tonos-v1',
         maxIntentos: 8,
-        piezas: [], // [{id, nombre, color, etiqueta?, frecuencia?}]
-        forma: 'tubo', // 'tubo' (botellas de color) | 'disco' (círculos con etiqueta)
+        piezas: [], // [{id, nombre, color}]
+        aspecto: 'refresco', // aspecto por defecto
         inicio: '../index.html',
         rutaPublica: 'tonos/', // ruta del juego dentro del sitio publicado (para el enlace compartido)
         nombrePieza: 'colores', // texto: "ordena los 6 colores"
         textoPractica: 'Nueva secuencia',
         textoExito: '¡Secuencia descubierta!',
         ayudaExtra: '',
-        sonido: false, // las piezas suenan al tocarlas (usa pieza.frecuencia)
       },
       opciones
     );
@@ -51,6 +106,11 @@
     let seleccion = null;
     let bloqueado = false;
     let arrastre = null;
+    const CLAVE_ASPECTO = `${C.prefijo}:aspecto`;
+    let aspecto = J.almacen.leer(CLAVE_ASPECTO, C.aspecto);
+    if (!ASPECTOS[aspecto]) aspecto = 'refresco';
+    const pluralPiezas = () => ASPECTOS[aspecto].plural;
+    const sfx = (nombre, i) => J.sonido && J.sonido.efecto(nombre, i);
 
     /* ---------------------------- Interfaz ---------------------------- */
     const app = document.getElementById('app');
@@ -62,16 +122,28 @@
         <button role="tab" data-modo="practica">Práctica</button>
       </nav>
       <p class="estado" id="estado" aria-live="polite"></p>
+      <section class="secreto" id="secreto" aria-label="Secuencia secreta"></section>
       <section class="historial" id="historial" aria-label="Intentos anteriores"></section>
       <main class="tonos-zona">
         <div class="progreso" id="progreso" aria-live="polite"></div>
-        <div class="fila-piezas forma-${C.forma}" id="fila" style="--n:${N}"></div>
+        <div class="fila-piezas" id="fila" style="--n:${N}"></div>
         <p class="pista" id="pista"></p>
-        <button class="btn btn-principal btn-comprobar" id="comprobar">Comprobar</button>
+        <button class="btn btn-principal btn-comprobar" id="comprobar" data-sonido-propio>Comprobar</button>
       </main>
       ${J.ui.modal('m-ayuda', 'Cómo jugar', htmlAyuda())}
       ${J.ui.modal('m-stats', 'Estadísticas', '<div id="stats-cuerpo"></div>')}
-      ${J.ui.modal('m-ajustes', 'Ajustes', J.ui.htmlAjustes())}
+      ${J.ui.modal(
+        'm-ajustes',
+        'Ajustes',
+        J.ui.htmlAjustes(
+          `<div class="ajuste">
+                <div><b>Aspecto de las piezas</b><p class="suave">Elige cómo se ven tus colores.</p></div>
+                <select id="aj-aspecto" aria-label="Aspecto de las piezas">${Object.entries(ASPECTOS)
+                  .map(([k, a]) => `<option value="${k}">${a.nombre}</option>`)
+                  .join('')}</select>
+              </div>`
+        )
+      )}
     `;
     const $ = (s) => app.querySelector(s);
     const fila = $('#fila');
@@ -80,6 +152,7 @@
     const estado = $('#estado');
     const pista = $('#pista');
     const btnComprobar = $('#comprobar');
+    const secreto = $('#secreto');
 
     // Ranuras fijas; las piezas se mueven entre ellas
     fila.innerHTML = Array.from({ length: N }, (_, i) => `<div class="ranura" data-pos="${i}"><span class="num-pos">${i + 1}</span></div>`).join('');
@@ -90,12 +163,17 @@
       b.className = 'pieza';
       b.dataset.id = p.id;
       b.style.setProperty('--c', p.color);
-      b.innerHTML =
-        C.forma === 'disco'
-          ? `<span class="disco"><span>${p.etiqueta || p.nombre[0]}</span></span><span class="nombre">${p.nombre}</span><span class="marca" aria-hidden="true">✓</span>`
-          : `<span class="tubo"><span class="liquido"></span><span class="brillo"></span></span><span class="nombre">${p.nombre}</span><span class="marca" aria-hidden="true">✓</span>`;
       elPieza[p.id] = b;
     });
+    function dibujarPiezas() {
+      P.forEach((p, i) => {
+        elPieza[p.id].style.setProperty('--d', i * 430); // desfase de la animación "respira"
+        const figura = ASPECTOS[aspecto].html();
+        elPieza[p.id].innerHTML = `<span class="cuerpo">${figura}</span><span class="nombre">${p.nombre}</span><span class="marca" aria-hidden="true">✓</span>`;
+      });
+      fila.dataset.aspecto = aspecto;
+    }
+    dibujarPiezas();
 
     progreso.innerHTML = `<div class="segmentos">${'<i></i>'.repeat(N)}</div><span class="progreso-txt"></span>`;
     const segmentos = [...progreso.querySelectorAll('i')];
@@ -167,14 +245,44 @@
         el.style.transform = '';
         ranuras[pos].appendChild(el);
       });
-      historial.innerHTML = partida.intentos.length
-        ? partida.intentos.map((t, i) => htmlIntento(t, i)).join('')
-        : `<p class="historial-vacio">Tus intentos aparecerán aquí.<br>Las posiciones correctas se marcarán con ✓</p>`;
+      historial.innerHTML = partida.intentos.length ? partida.intentos.map((t, i) => htmlIntento(t, i)).join('') : htmlInstrucciones();
       historial.scrollTop = historial.scrollHeight;
+      pintarSecreto(false);
       actualizarMarcas();
       actualizarProgreso();
       actualizarEstado();
       actualizarControles();
+    }
+
+    /** Instrucciones visuales mientras no hay intentos. */
+    function htmlInstrucciones() {
+      return `<div class="historial-vacio">
+        <p class="pasos-tit">¿Cómo se juega?</p>
+        <ol class="pasos">
+          <li><b>1</b><span>Toca dos ${pluralPiezas()} para <b>cambiarlas de sitio</b> 🔄</span></li>
+          <li><b>2</b><span>Pulsa <b>Comprobar</b> ✅</span></li>
+          <li><b>3</b><span>Las que estén en su sitio se marcan con ✓ y <b>se destapan arriba</b> 🔓</span></li>
+        </ol>
+      </div>`;
+    }
+
+    /** Fila de la secuencia secreta: "?" que se destapan al acertar. */
+    let conocidasAntes = new Set();
+    function pintarSecreto(animar = true) {
+      const conocidas = new Set();
+      const huecos = partida.solucion.map((idSol, pos) => {
+        const t = partida.intentos.find((x) => x.aciertos[pos]);
+        const id = partida.terminado ? idSol : t ? t.orden[pos] : null;
+        if (!id) return `<span class="hueco" title="Posición ${pos + 1}: desconocida">?</span>`;
+        conocidas.add(pos);
+        const nuevo = animar && !conocidasAntes.has(pos);
+        const p = porId[id];
+        return `<span class="hueco destapado ${nuevo ? 'nuevo' : ''}" style="--c:${p.color};--d:${pos * 80}ms" title="Posición ${pos + 1}: ${p.nombre}"></span>`;
+      });
+      conocidasAntes = conocidas;
+      const total = conocidas.size;
+      secreto.innerHTML = `<span class="secreto-tit">${partida.terminado ? (partida.ganado ? '🔓 ¡Secuencia descubierta!' : '🔓 La secuencia era') : `🔒 Secuencia secreta · ${total}/${N}`}</span>
+        <div class="secreto-fila">${huecos.join('')}</div>`;
     }
 
     function htmlIntento(t, i, nuevo = false) {
@@ -184,9 +292,7 @@
         <div class="h-piezas">${t.orden
           .map(
             (id, p) =>
-              `<span class="h-punto ${t.aciertos[p] ? 'ok' : ''} ${C.forma === 'disco' ? 'con-etiqueta' : ''}" style="--c:${porId[id].color};--d:${p * 60}ms" title="${porId[id].nombre}${t.aciertos[p] ? ' ✓' : ''}">${
-                C.forma === 'disco' ? porId[id].etiqueta || '' : ''
-              }</span>`
+              `<span class="h-punto ${t.aciertos[p] ? 'ok' : ''} "" style="--c:${porId[id].color};--d:${p * 60}ms" title="${porId[id].nombre}${t.aciertos[p] ? ' ✓' : ''}"></span>`
           )
           .join('')}</div>
         <span class="h-cuenta">${n}/${N}</span>
@@ -268,15 +374,17 @@
         el.addEventListener('transitionend', () => (el.style.transition = ''), { once: true });
       });
       J.ui.vibrar(15);
-      if (C.sonido) J.audio.nota(porId[idA].frecuencia || 440, 0.35);
+      sfx('intercambio');
+      movimientos++;
       guardar();
       actualizarMarcas();
     }
 
+    let movimientos = 0; // intercambios hechos desde el último "Comprobar"
     function tocar(pos) {
       if (bloqueado || partida.terminado) return;
       const id = partida.orden[pos];
-      if (C.sonido && porId[id].frecuencia) J.audio.nota(porId[id].frecuencia, 0.45);
+      if (seleccion === null) sfx('seleccion');
       if (seleccion === null) {
         seleccion = pos;
         elPieza[id].classList.add('seleccionada');
@@ -378,6 +486,7 @@
       const orden = partida.orden.slice();
       if (partida.intentos.some((t) => t.orden.join() === orden.join())) {
         J.ui.toast('Ya probaste este orden');
+        sfx('error');
         fila.classList.remove('sacudir');
         void fila.offsetWidth;
         fila.classList.add('sacudir');
@@ -395,9 +504,12 @@
       guardar();
       bloqueado = true;
       btnComprobar.disabled = true;
+      movimientos = 0;
+      sfx('comprobar');
 
       // Revelado escalonado: cada pieza "late" y las correctas se iluminan
       const n = aciertos.filter(Boolean).length;
+      let contados = 0;
       orden.forEach((id, pos) => {
         const el = elPieza[id];
         setTimeout(() => {
@@ -407,13 +519,16 @@
           if (aciertos[pos]) {
             el.classList.add('correcta');
             J.ui.vibrar(12);
-            if (C.sonido && porId[id].frecuencia) J.audio.nota(porId[id].frecuencia, 0.3, 0, 0.1);
+            sfx('acierto', contados);
+            contados++;
           }
         }, pos * 140);
       });
       setTimeout(() => {
         const vacio = historial.querySelector('.historial-vacio');
         if (vacio) vacio.remove();
+        if (n === 0) sfx('gris');
+        pintarSecreto(true);
         historial.insertAdjacentHTML('beforeend', htmlIntento(partida.intentos[partida.intentos.length - 1], partida.intentos.length - 1, true));
         historial.scrollTo({ top: historial.scrollHeight, behavior: 'smooth' });
         P.forEach((p) => elPieza[p.id].classList.remove('revisar'));
@@ -451,7 +566,7 @@
         el.style.setProperty('--i', i);
         el.classList.add('ola');
       });
-      if (C.sonido) J.audio.arpegio(partida.solucion.map((id) => porId[id].frecuencia).filter(Boolean));
+      sfx('victoria');
       J.ui.vibrar([40, 60, 40, 60, 120]);
       setTimeout(() => J.ui.confeti(), 200);
       avisarLogros(nuevosLogros);
@@ -461,6 +576,7 @@
     function perder(nuevosLogros) {
       J.ui.toast('¡Se acabaron los intentos!', 2400);
       J.ui.vibrar(150);
+      sfx('derrota');
       avisarLogros(nuevosLogros);
       setTimeout(abrirEstadisticas, 1700);
     }
@@ -501,9 +617,7 @@
       const sol = partida.solucion
         .map(
           (id, i) =>
-            `<span class="sol-pieza" style="--c:${porId[id].color};--i:${i}"><span class="punto ${C.forma === 'disco' ? 'con-etiqueta' : ''}">${
-              C.forma === 'disco' ? porId[id].etiqueta || '' : ''
-            }</span><small>${porId[id].nombre}</small></span>`
+            `<span class="sol-pieza" style="--c:${porId[id].color};--i:${i}"><span class="punto"></span><small>${porId[id].nombre}</small></span>`
         )
         .join('');
       const pie =
@@ -571,6 +685,44 @@
     /* ---------------------------- Arranque ---------------------------- */
     if (/practica/.test(location.hash)) modo = 'practica';
     cargarModo(modo, { abrirResultado: true });
+
+    const selAspecto = document.getElementById('aj-aspecto');
+    if (selAspecto) {
+      selAspecto.value = aspecto;
+      selAspecto.addEventListener('change', () => {
+        aspecto = selAspecto.value;
+        J.almacen.guardar(CLAVE_ASPECTO, aspecto);
+        dibujarPiezas();
+        actualizarMarcas();
+        if (!partida.intentos.length) historial.innerHTML = htmlInstrucciones();
+        sfx('seleccion');
+      });
+    }
+
+    /* ---------------------------- Guía por inactividad ---------------------------- */
+    // Si el jugador se queda quieto 5 s, se le indica qué hacer a continuación.
+    if (J.guia)
+      J.guia({
+        retraso: 5000,
+        paso(veces) {
+          if (bloqueado || arrastre || partida.terminado) return null;
+          const piezaEn = (pos) => elPieza[partida.orden[pos]];
+          if (seleccion !== null) return { el: fila, texto: `Ahora toca otra pieza para intercambiarla con la elegida` };
+          if (movimientos > 0) return { el: btnComprobar, texto: '¡Pulsa Comprobar para ver cuántas están en su sitio!' };
+          // Dos piezas no confirmadas para la demostración de la "mano"
+          const libres = partida.orden.map((id, pos) => pos).filter((pos) => !confirmada(partida.orden[pos], pos));
+          const a = libres[0];
+          const b = libres[Math.min(libres.length - 1, 2)];
+          if (!partida.intentos.length) {
+            return veces % 2 === 0 && a !== b
+              ? { el: piezaEn(a), extra: [piezaEn(b)], mano: [piezaEn(a), piezaEn(b)], texto: `Toca dos ${pluralPiezas()} para cambiarlas de sitio 🔄` }
+              : { el: secreto, texto: `Adivina el orden secreto de estos ${N} colores 🔒` };
+          }
+          return a !== b && veces % 2 === 0
+            ? { el: piezaEn(a), extra: [piezaEn(b)], mano: [piezaEn(a), piezaEn(b)], texto: 'Mueve las que no tienen ✓ y vuelve a comprobar' }
+            : { el: btnComprobar, texto: 'Cambia algo de sitio y pulsa Comprobar' };
+        },
+      });
     if (!J.almacen.leer(CLAVES.ayuda, false)) {
       J.almacen.guardar(CLAVES.ayuda, true);
       setTimeout(() => J.ui.abrir('m-ayuda'), 300);
