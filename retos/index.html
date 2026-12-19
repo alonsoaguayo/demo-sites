@@ -4,11 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d0e1c">
-  <meta name="description" content="Retos diarios en español: LETRO y TONOS.">
-  <title>Retos diarios · LETRO y TONOS</title>
-  <meta name="claude:search" content="Portada de retos diarios en español con tarjetas para LETRO y TONOS. Muestra la racha de cada juego y qué retos quedan pendientes hoy. Estilo oscuro con tarjetas de colores.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%238b5cf6'/><text x='50' y='70' font-size='58' text-anchor='middle'>🧩</text></svg>">
-  <link rel="stylesheet" href="comun/base.css?v=202612191338">
+  <meta name="description" content="Retos diarios: LETRO y TONOS.">
+  <meta name="titulo-es" content="Retos diarios · LETRO y TONOS">
+  <title>LETRO · TONOS</title>
+  <meta name="claude:search" content="Portada de retos diarios en español con tarjetas para LETRO y TONOS. Muestra la racha de cada juego y qué retos quedan pendientes hoy. Estilo oscuro con tarjetas de colores."><rect width='100' height='100' rx='22' fill='%238b5cf6'/><text x='50' y='70' font-size='58' text-anchor='middle'>🧩</text></svg>">
+  <link rel="icon" type="image/png" href="iconos/favicon-64.png">
+  <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+  <link rel="stylesheet" href="comun/base.css?v=202612191410">
   <style>
     .inicio { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 28px) 18px 40px; }
     .cabecera { text-align: center; }
@@ -54,20 +56,26 @@
     .mini-letro i { width: 15px; height: 15px; border-radius: 3px; }
     .mini-tonos { display: flex; gap: 3px; align-items: flex-end; }
     .mini-tonos i { width: 8px; height: 30px; border-radius: 3px 3px 6px 6px; }
+    footer a { color: var(--texto-suave); text-decoration: underline; }
+    .nota-instalar { margin-top: 18px; text-align: center; color: var(--texto-suave); font-size: .85rem; line-height: 1.5; }
+    .cabecera { position: relative; }
+    .selector-idioma { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin: -10px 0 10px; color: var(--texto-suave); }
+    .selector-idioma select { font: inherit; font-size: .85rem; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: 10px; padding: 6px 8px; }
     footer { text-align: center; color: var(--texto-suave); font-size: .78rem; margin-top: 30px; line-height: 1.6; }
   </style>
 </head>
 <body data-sin-musica>
   <main class="inicio">
     <header class="cabecera">
-      <span class="logo">RETOS</span>
-      <p>Un minuto al día. Tu racha, tus reglas.</p>
+      <div class="selector-idioma" id="selector-idioma"></div>
+      <span class="logo" data-t>RETOS</span>
+      <p data-t>Un minuto al día. Tu racha, tus reglas.</p>
       <div class="resumen-racha" id="resumen"></div>
     </header>
 
     <section class="seccion">
-      <h2>Juegos diarios</h2>
-      <a class="juego" href="letro/index.html" data-prefijo="letro">
+      <h2 data-t>Juegos diarios</h2>
+      <a class="juego" href="letro/index.html" data-prefijo="letro" data-por-idioma="1">
         <div class="icono" style="background:linear-gradient(135deg,#2fb36b,#1d7f4a)">
           <div class="mini-letro">
             <i style="background:#3b3f61"></i><i style="background:#e0b03a"></i><i style="background:#3b3f61"></i>
@@ -76,7 +84,7 @@
         </div>
         <div class="info">
           <h3>LETRO</h3>
-          <p>Adivina la palabra de 5 letras en 6 intentos.</p>
+          <p data-t>Adivina la palabra de 5 letras en 6 intentos.</p>
           <div class="insignias"></div>
         </div>
         <span class="flecha">›</span>
@@ -90,7 +98,7 @@
         </div>
         <div class="info">
           <h3>TONOS</h3>
-          <p>Descubre el orden secreto de los 6 colores. Nivel Normal o 🔥 Experto.</p>
+          <p data-t>Descubre el orden secreto de los 6 colores. Nivel Normal o 🔥 Experto.</p>
           <div class="insignias"></div>
         </div>
         <span class="flecha">›</span>
@@ -98,17 +106,30 @@
     </section>
 
 
+    <p class="nota-instalar" data-t>📲 Cada juego se puede instalar como app independiente desde su menú ⚙️ Ajustes.</p>
+
     <footer>
-      Gratis, sin anuncios y sin registro.<br>Tus datos se guardan solo en este dispositivo.
+      <span data-t>Gratis, sin anuncios y sin registro.</span><br><span data-t>Tus datos se guardan solo en este dispositivo.</span><br>
+      <a href="privacidad.html" data-t>Política de privacidad</a>
     </footer>
   </main>
 
-  <script src="comun/nucleo.js?v=202612191338"></script>
-  <script src="comun/sonido.js?v=202612191338"></script>
-  <script src="comun/racha.js?v=202612191338"></script>
+  <script src="comun/nucleo.js?v=202612191410"></script>
+  <script src="comun/idioma.js?v=202612191410"></script>
+  <script src="comun/sonido.js?v=202612191410"></script>
+  <script src="comun/racha.js?v=202612191410"></script>
   <script>
-    (function () {
+    Juegos.idioma.cargar(['textos']).then(function () {
       const J = Juegos;
+      J.idioma.traducirDOM();
+      // Selector de idioma de la portada
+      const sel = document.getElementById('selector-idioma');
+      sel.innerHTML = '🌐 ' + J.idioma.htmlSelector('portada-idioma');
+      sel.querySelector('select').addEventListener('change', (e) => J.idioma.cambiar(e.target.value));
+      // LETRO tiene una racha distinta en cada idioma (las palabras son distintas)
+      document.querySelectorAll('[data-por-idioma]').forEach((t) => {
+        if (J.idioma.codigo !== 'es') t.dataset.prefijo += '-' + J.idioma.codigo;
+      });
       const hoy = J.fecha.hoy();
       let pendientes = 0;
       let mejor = 0;
@@ -122,16 +143,15 @@
         if (dExtra) mejor = Math.max(mejor, dExtra.actual);
         if (!hecho) pendientes++;
         mejor = Math.max(mejor, d.actual);
-        const habito = tarjeta.dataset.habito;
         tarjeta.querySelector('.insignias').innerHTML = `
-          <span class="insignia ${hecho ? 'hecho' : 'pendiente'}">${hecho ? '✓ Hecho hoy' : habito ? '● Pendiente hoy' : `● Reto #${J.fecha.numero(hoy)} disponible`}</span>
+          <span class="insignia ${hecho ? 'hecho' : 'pendiente'}">${hecho ? J.t('✓ Hecho hoy') : J.t('● Reto #{n} disponible', { n: J.fecha.numero(hoy) })}</span>
           ${d.actual ? `<span class="insignia">🔥 ${d.actual}</span>` : ''}
-          ${dExtra && dExtra.actual ? `<span class="insignia">🔥 Experto ${dExtra.actual}</span>` : ''}`;
+          ${dExtra && dExtra.actual ? `<span class="insignia">🔥 ${J.t('Experto')} ${dExtra.actual}</span>` : ''}`;
       });
       document.getElementById('resumen').textContent = pendientes
-        ? `${mejor ? `🔥 Tu mejor racha activa: ${mejor} · ` : ''}${pendientes} ${pendientes === 1 ? 'reto pendiente' : 'retos pendientes'} hoy`
-        : '🏆 ¡Has completado todos los retos de hoy!';
-    })();
+        ? `${mejor ? J.t('🔥 Tu mejor racha activa: {n}', { n: mejor }) + ' · ' : ''}${J.tn(pendientes, '{n} reto pendiente hoy', '{n} retos pendientes hoy')}`
+        : J.t('🏆 ¡Has completado todos los retos de hoy!');
+    });
   </script>
 </body>
 </html>

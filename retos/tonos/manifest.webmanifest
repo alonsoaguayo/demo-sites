@@ -1,0 +1,45 @@
+{
+  "name": "TONOS",
+  "short_name": "TONOS",
+  "description": "Descubre el orden secreto de los colores · Crack the secret color order",
+  "lang": "es",
+  "dir": "ltr",
+  "id": "./?app=tonos",
+  "start_url": "./index.html?origen=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0e1c",
+  "theme_color": "#0d0e1c",
+  "categories": [
+    "games",
+    "puzzle",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "iconos/icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconos/icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "iconos/icono-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "iconos/icono-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -45,7 +45,7 @@
      * @param {Object} o {titulo, lineas:[], filas, mapa, pie, enlace}
      */
     texto({ titulo, lineas = [], filas, mapa, pie, enlace } = {}) {
-      return [titulo, ...lineas, filas && filas.length ? Compartir.grid(filas, mapa) : '', pie, enlace ? `Juega aquí 👉 ${enlace}` : '']
+      return [titulo, ...lineas, filas && filas.length ? Compartir.grid(filas, mapa) : '', pie, enlace ? J.t('Juega aquí 👉 {enlace}', { enlace }) : '']
         .filter(Boolean)
         .join('\n');
     },
@@ -82,7 +82,7 @@
       const cap = global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.Share;
       if (cap) {
         try {
-          await cap.share({ text: texto, dialogTitle: 'Compartir resultado' });
+          await cap.share({ text: texto, dialogTitle: J.t('Compartir resultado') });
           return 'compartido';
         } catch (e) {
           return 'cancelado';
@@ -105,8 +105,8 @@
       if (!boton) return;
       boton.addEventListener('click', async () => {
         const r = await Compartir.compartir(obtenerTexto());
-        if (r === 'copiado') J.ui.toast('¡Resultado copiado! Pégalo en WhatsApp o Telegram 📋', 2400);
-        else if (r === 'error') J.ui.toast('No se pudo copiar. Inténtalo de nuevo.');
+        if (r === 'copiado') J.ui.toast(J.t('¡Resultado copiado! Pégalo en WhatsApp o Telegram 📋'), 2400);
+        else if (r === 'error') J.ui.toast(J.t('No se pudo copiar. Inténtalo de nuevo.'));
       });
     },
   };

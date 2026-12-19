@@ -213,14 +213,14 @@
   function actualizarBotones() {
     document.querySelectorAll('[data-accion="sonido"]').forEach((b) => {
       b.innerHTML = J.config.musica ? J.iconos.musica : J.iconos.musicaNo;
-      b.setAttribute('aria-label', J.config.musica ? 'Silenciar música' : 'Activar música');
+      b.setAttribute('aria-label', J.config.musica ? J.t('Silenciar música') : J.t('Activar música'));
       b.setAttribute('aria-pressed', !!J.config.musica);
     });
   }
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-accion="sonido"]')) {
       musica.activar(!J.config.musica);
-      J.ui.toast(J.config.musica ? '🎵 Música activada' : '🔇 Música en silencio');
+      J.ui.toast(J.config.musica ? J.t('🎵 Música activada') : J.t('🔇 Música en silencio'));
     }
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', actualizarBotones);

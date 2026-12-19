@@ -80,7 +80,7 @@
     return { a: +p.year, m: +p.month, d: +p.day, h: +p.hour % 24, mi: +p.minute, s: +p.second };
   }
   const dos = (n) => String(n).padStart(2, '0');
-  const DIAS_CORTOS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+  const localeActual = () => (J.idioma ? J.idioma.info.locale : 'es-ES');
   const EPOCA = Date.UTC(2025, 0, 1); // día nº 1 de los retos
 
   J.fecha = {
@@ -110,13 +110,16 @@
     },
     legible(clave) {
       const [a, m, d] = clave.split('-').map(Number);
-      return new Date(Date.UTC(a, m - 1, d)).toLocaleDateString('es-ES', {
+      return new Date(Date.UTC(a, m - 1, d)).toLocaleDateString(localeActual(), {
         timeZone: 'UTC', day: 'numeric', month: 'long',
       });
     },
     inicialDia(clave) {
       const [a, m, d] = clave.split('-').map(Number);
-      return DIAS_CORTOS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()];
+      // Inicial del día de la semana en el idioma actual (L M X… / S M T…)
+      return new Date(Date.UTC(a, m - 1, d))
+        .toLocaleDateString(localeActual(), { timeZone: 'UTC', weekday: 'narrow' })
+        .toUpperCase();
     },
   };
 
@@ -207,12 +210,12 @@
     /** Cabecera estándar de un juego. */
     barra(nombre, inicio) {
       return `<header class="barra">
-        <a class="icono-btn" href="${inicio}" aria-label="Volver al inicio">${J.iconos.inicio}</a>
-        <button class="icono-btn" data-accion="ayuda" aria-label="Cómo jugar">${J.iconos.ayuda}</button>
+        <a class="icono-btn" href="${inicio}" aria-label="${J.t('Volver al inicio')}" ${J.ui.esApp() ? 'style="visibility:hidden"' : ''}>${J.iconos.inicio}</a>
+        <button class="icono-btn" data-accion="ayuda" aria-label="${J.t('Cómo jugar')}">${J.iconos.ayuda}</button>
         <h1 class="logo">${nombre}</h1>
-        <button class="icono-btn" data-accion="sonido" aria-label="Música">${J.config.musica ? J.iconos.musica : J.iconos.musicaNo}</button>
-        <button class="icono-btn" data-accion="stats" aria-label="Estadísticas">${J.iconos.estadisticas}</button>
-        <button class="icono-btn" data-accion="ajustes" aria-label="Ajustes">${J.iconos.ajustes}</button>
+        <button class="icono-btn" data-accion="sonido" aria-label="${J.t('Música')}">${J.config.musica ? J.iconos.musica : J.iconos.musicaNo}</button>
+        <button class="icono-btn" data-accion="stats" aria-label="${J.t('Estadísticas')}">${J.iconos.estadisticas}</button>
+        <button class="icono-btn" data-accion="ajustes" aria-label="${J.t('Ajustes')}">${J.iconos.ajustes}</button>
       </header>`;
     },
 
@@ -220,7 +223,7 @@
     modal(id, titulo, cuerpo) {
       return `<div class="modal" id="${id}" hidden role="dialog" aria-modal="true" aria-labelledby="${id}-t">
         <div class="modal-caja" tabindex="-1">
-          <button class="icono-btn modal-cerrar" data-cerrar aria-label="Cerrar">${J.iconos.cerrar}</button>
+          <button class="icono-btn modal-cerrar" data-cerrar aria-label="${J.t('Cerrar')}">${J.iconos.cerrar}</button>
           <h2 id="${id}-t">${titulo}</h2>
           <div class="modal-cuerpo">${cuerpo}</div>
         </div>
@@ -267,31 +270,40 @@
 
     /** Contenido del modal de ajustes (compartido). */
     htmlAjustes(extra = '') {
-      return `${extra}
+      return `${
+        J.idioma
+          ? `<div class="ajuste"><div><b>🌐 ${J.t('Idioma')}</b><p class="suave">Language · Idioma</p></div>${J.idioma.htmlSelector()}</div>`
+          : ''
+      }${extra}
         <div class="ajuste">
-          <div><b>Cambio de día</b><p class="suave">Cuándo aparece el nuevo reto diario.</p></div>
-          <select id="aj-zona" aria-label="Cambio de día">
-            <option value="Europe/Madrid">Medianoche en España</option>
-            <option value="local">Medianoche en mi dispositivo</option>
+          <div><b>${J.t('Cambio de día')}</b><p class="suave">${J.t('Cuándo aparece el nuevo reto diario.')}</p></div>
+          <select id="aj-zona" aria-label="${J.t('Cambio de día')}">
+            <option value="Europe/Madrid">${J.t('Medianoche en España')}</option>
+            <option value="local">${J.t('Medianoche en mi dispositivo')}</option>
           </select>
         </div>
         <label class="ajuste">
-          <div><b>Vibración</b><p class="suave">Respuesta táctil en el móvil.</p></div>
+          <div><b>${J.t('Vibración')}</b><p class="suave">${J.t('Respuesta táctil en el móvil.')}</p></div>
           <input type="checkbox" class="interruptor" id="aj-vibracion">
         </label>
         <label class="ajuste">
-          <div><b>Efectos de sonido</b><p class="suave">Al tocar botones, letras y piezas.</p></div>
+          <div><b>${J.t('Efectos de sonido')}</b><p class="suave">${J.t('Al tocar botones, letras y piezas.')}</p></div>
           <input type="checkbox" class="interruptor" id="aj-sonido">
         </label>
         <label class="ajuste">
-          <div><b>Música</b><p class="suave">Melodía suave de fondo.</p></div>
+          <div><b>${J.t('Música')}</b><p class="suave">${J.t('Melodía suave de fondo.')}</p></div>
           <input type="checkbox" class="interruptor" id="aj-musica">
         </label>
         <label class="ajuste">
-          <div><b>Ayudas en pantalla</b><p class="suave">Si te quedas quieto unos segundos, te indicamos qué hacer.</p></div>
+          <div><b>${J.t('Ayudas en pantalla')}</b><p class="suave">${J.t('Si te quedas quieto unos segundos, te indicamos qué hacer.')}</p></div>
           <input type="checkbox" class="interruptor" id="aj-guia">
         </label>
-        <p class="suave centro" style="margin-top:14px">Tus datos se guardan solo en este dispositivo.</p>`;
+        <div class="ajuste-instalar" id="aj-instalar" hidden>
+          <button class="btn btn-principal btn-ancho" id="aj-btn-instalar">${J.t('📲 Instalar {app} en este dispositivo', { app: document.title.split(' ')[0] })}</button>
+          <p class="suave" id="aj-instalar-ios" hidden>${J.t('En iPhone o iPad: toca <b>Compartir</b> <span aria-hidden="true">⬆️</span> en Safari y luego <b>«Añadir a pantalla de inicio»</b>.')}</p>
+        </div>
+        <p class="suave centro" style="margin-top:14px">${J.t('Tus datos se guardan solo en este dispositivo.')}</p>
+        <p class="suave centro"><a class="enlace-suave" href="${J.idioma ? J.idioma.raiz : '../'}privacidad.html" target="_blank" rel="noopener">${J.t('Política de privacidad')}</a></p>`;
     },
     conectarAjustes(alCambiarZona) {
       const zona = document.getElementById('aj-zona');
@@ -309,6 +321,9 @@
         J.ui.vibrar(20);
       });
       son.addEventListener('change', () => J.guardarConfig({ sonido: son.checked }));
+      J.ui.prepararInstalacion();
+      const idi = document.getElementById('aj-idioma');
+      if (idi) idi.addEventListener('change', () => J.idioma.cambiar(idi.value));
       const mus = document.getElementById('aj-musica');
       const gui = document.getElementById('aj-guia');
       mus.checked = !!J.config.musica;
@@ -319,6 +334,39 @@
       document.addEventListener('click', (e) => {
         if (e.target.closest('[data-accion="sonido"]')) setTimeout(() => (mus.checked = !!J.config.musica));
       });
+    },
+
+    /**
+     * Botón «Instalar» de Ajustes: en Android, Windows y Mac usa el aviso de
+     * instalación del navegador; en iPhone/iPad explica cómo añadirla a la
+     * pantalla de inicio. No aparece si el juego ya está instalado.
+     */
+    prepararInstalacion() {
+      const caja = document.getElementById('aj-instalar');
+      const boton = document.getElementById('aj-btn-instalar');
+      if (!caja || J.ui.esApp()) return;
+      if (!/^https?:$/.test(location.protocol)) return;
+      const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (esIOS) caja.hidden = false;
+      if (J.ui._avisoInstalar) caja.hidden = false;
+      addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        J.ui._avisoInstalar = e;
+        caja.hidden = false;
+      });
+      boton.addEventListener('click', async () => {
+        if (J.ui._avisoInstalar) {
+          J.ui._avisoInstalar.prompt();
+          await J.ui._avisoInstalar.userChoice;
+          J.ui._avisoInstalar = null;
+          caja.hidden = true;
+        } else if (esIOS) document.getElementById('aj-instalar-ios').hidden = false;
+      });
+      addEventListener('appinstalled', () => (caja.hidden = true));
+    },
+    /** ¿Se está usando como app instalada (no en una pestaña del navegador)? */
+    esApp() {
+      return (global.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true || /origen=app/.test(location.search);
     },
 
     vibrar(patron) {

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0e1c">
+  <meta name="description" content="Política de privacidad de LETRO y TONOS.">
+  <meta name="titulo-es" content="Política de privacidad · LETRO y TONOS">
+  <title>Privacy · LETRO · TONOS</title>
+  <link rel="icon" type="image/png" href="iconos/favicon-64.png">
+  <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+  <link rel="stylesheet" href="comun/base.css?v=202612191410">
+  <style>
+    .doc { max-width: 680px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 20px 48px; line-height: 1.6; }
+    .doc h1 { font-size: 1.6rem; margin-bottom: 6px; }
+    .doc h2 { font-size: 1.05rem; margin: 22px 0 6px; }
+    .doc p, .doc li { color: var(--texto); }
+    .doc ul { padding-left: 20px; }
+    .doc .suave { font-size: .9rem; }
+    .doc a { color: #c4b5fd; text-decoration: underline; }
+    .arriba { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .arriba select { font: inherit; background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: 10px; padding: 6px 8px; }
+  </style>
+</head>
+<body data-sin-musica>
+  <main class="doc">
+    <div class="arriba"><a href="index.html" data-t>← Volver</a><span id="idioma"></span></div>
+    <h1 data-t>Política de privacidad</h1>
+    <p class="suave" data-t>LETRO y TONOS · Última actualización: diciembre de 2026</p>
+
+    <h2 data-t>Resumen</h2>
+    <p data-t>Estos juegos no recogen, no envían y no venden ningún dato personal. No hay cuentas, anuncios, analíticas ni rastreadores.</p>
+
+    <h2 data-t>Qué se guarda y dónde</h2>
+    <p data-t>Para que funcionen las rachas y las estadísticas, el juego guarda en tu propio dispositivo (almacenamiento local del navegador o de la app):</p>
+    <ul>
+      <li data-t>tus partidas del día y tus estadísticas (rachas, intentos, logros);</li>
+      <li data-t>tus preferencias (idioma, sonido, música, vibración, aspecto de las piezas).</li>
+    </ul>
+    <p data-t>Esta información nunca sale de tu dispositivo. Puedes borrarla en cualquier momento borrando los datos del navegador o desinstalando la app.</p>
+
+    <h2 data-t>Compartir resultados</h2>
+    <p data-t>Cuando pulsas Compartir, el texto con tu resultado se copia o se envía a la aplicación que tú elijas. Solo se comparte si tú lo decides.</p>
+
+    <h2 data-t>Niños</h2>
+    <p data-t>Los juegos son aptos para todas las edades y no recogen datos de nadie, tampoco de menores.</p>
+
+    <h2 data-t>Cambios</h2>
+    <p data-t>Si esta política cambiara, se publicará aquí con su nueva fecha.</p>
+
+    <h2 data-t>Contacto</h2>
+    <p data-t>Para cualquier consulta, usa el contacto del desarrollador que aparece en la ficha de la tienda de aplicaciones.</p>
+  </main>
+  <script src="comun/nucleo.js?v=202612191410"></script>
+  <script src="comun/idioma.js?v=202612191410"></script>
+  <script>
+    Juegos.idioma.cargar(['textos']).then(function () {
+      Juegos.idioma.traducirDOM();
+      const c = document.getElementById('idioma');
+      c.innerHTML = '🌐 ' + Juegos.idioma.htmlSelector('priv-idioma');
+      c.querySelector('select').addEventListener('change', (e) => Juegos.idioma.cambiar(e.target.value));
+    });
+  </script>
+</body>
+</html>

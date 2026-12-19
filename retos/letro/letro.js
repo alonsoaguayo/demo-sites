@@ -8,15 +8,21 @@
   'use strict';
   const J = global.Juegos;
 
-  /** Mayúsculas, sin tildes ni diéresis, conservando la Ñ. */
+  /*
+   * Alfabeto del idioma actual. Por defecto, español: A–Z + Ñ.
+   * `conservar` son letras con tilde/diacrítico que cuentan como letra propia
+   * (la Ñ en español); el resto de tildes se eliminan (Á = A).
+   */
+  let ALFABETO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÑ';
+  let CONSERVAR = ['Ñ'];
+
+  /** Mayúsculas, sin tildes ni diéresis, conservando las letras propias del idioma. */
   function normalizar(texto) {
-    return String(texto)
-      .toUpperCase()
-      .replace(/Ñ/g, '\u0001')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\u0001/g, 'Ñ')
-      .replace(/[^A-ZÑ]/g, '');
+    let s = String(texto).toUpperCase();
+    CONSERVAR.forEach((l, i) => (s = s.split(l).join(String.fromCharCode(1 + i))));
+    s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    CONSERVAR.forEach((l, i) => (s = s.split(String.fromCharCode(1 + i)).join(l)));
+    return [...s].filter((c) => ALFABETO.includes(c)).join('');
   }
 
   /**
@@ -57,14 +63,15 @@
     });
   }
 
-  const FILAS_TECLADO = [
+  // Teclado por defecto (español). Cada idioma puede traer el suyo en idiomas/<código>/letro.js
+  const TECLADO_ES = [
     ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
     ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ñ'],
     ['ENVIAR', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BORRAR'],
   ];
   const PRIORIDAD = { gris: 1, amarillo: 2, verde: 3 };
   const RETARDO_GIRO = 300; // ms entre casillas al revelar
-  const NOMBRES_COLOR = { verde: 'correcta', amarillo: 'en otra posición', gris: 'no está' };
+  const NOMBRES_COLOR = { verde: 'correcta', amarillo: 'en otra posición', gris: 'no está' }; // se traducen al usarse
 
   J.letro = { normalizar, evaluar, repeticiones };
 
@@ -81,6 +88,10 @@
         rutaPublica: 'letro/', // ruta del juego dentro del sitio publicado (para el enlace compartido)
         textoPractica: 'Nueva palabra',
         ejemplos: ['GATOS', 'PIANO', 'MUNDO'],
+        teclado: TECLADO_ES,
+        alfabeto: null, // p. ej. 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' (inglés)
+        conservar: null, // p. ej. ['Ñ'] (español)
+        notaLetras: 'No hacen falta tildes (Á = A). La Ñ es una letra más.',
         // Pistas: { PALABRA: ['concepto', 'concepto ampliado'] }. Si se indican,
         // solo se usan como solución las palabras que tengan pistas.
         pistas: null,
@@ -90,6 +101,9 @@
       },
       opciones
     );
+    if (C.alfabeto) ALFABETO = C.alfabeto;
+    if (C.conservar) CONSERVAR = C.conservar;
+    const FILAS_TECLADO = C.teclado;
     const N = C.longitud;
     const M = C.maxIntentos;
     // Diccionario de pistas con claves normalizadas
@@ -124,19 +138,19 @@
     const app = document.getElementById('app');
     app.innerHTML = `
       ${J.ui.barra(C.nombre, C.inicio)}
-      <nav class="pestanas" role="tablist" aria-label="Modo de juego">
-        <button role="tab" data-modo="diario">Diario</button>
-        <button role="tab" data-modo="practica">Práctica</button>
+      <nav class="pestanas" role="tablist" aria-label="${J.t('Modo de juego')}">
+        <button role="tab" data-modo="diario">${J.t('Diario')}</button>
+        <button role="tab" data-modo="practica">${J.t('Práctica')}</button>
       </nav>
       <p class="estado" id="estado" aria-live="polite"></p>
       ${conPistas ? '<section class="concepto" id="concepto" aria-live="polite"></section>' : ''}
       <main class="letro-zona">
-        <div class="letro-tablero" id="tablero" role="grid" aria-label="Tablero"></div>
+        <div class="letro-tablero" id="tablero" role="grid" aria-label="${J.t('Tablero')}"></div>
       </main>
-      <div class="letro-teclado" id="teclado" aria-label="Teclado en pantalla"></div>
-      ${J.ui.modal('m-ayuda', 'Cómo jugar', htmlAyuda())}
-      ${J.ui.modal('m-stats', 'Estadísticas', '<div id="stats-cuerpo"></div>')}
-      ${J.ui.modal('m-ajustes', 'Ajustes', J.ui.htmlAjustes())}
+      <div class="letro-teclado" id="teclado" aria-label="${J.t('Teclado en pantalla')}"></div>
+      ${J.ui.modal('m-ayuda', J.t('Cómo jugar'), htmlAyuda())}
+      ${J.ui.modal('m-stats', J.t('Estadísticas'), '<div id="stats-cuerpo"></div>')}
+      ${J.ui.modal('m-ajustes', J.t('Ajustes'), J.ui.htmlAjustes())}
     `;
     const $ = (s) => app.querySelector(s);
     const tablero = $('#tablero');
@@ -157,8 +171,8 @@
       (fila) =>
         `<div class="fila-teclado">${fila
           .map((t) => {
-            if (t === 'ENVIAR') return `<button class="tecla ancha" data-tecla="ENVIAR">ENVIAR</button>`;
-            if (t === 'BORRAR') return `<button class="tecla ancha" data-tecla="BORRAR" aria-label="Borrar">${J.iconos.borrar}</button>`;
+            if (t === 'ENVIAR') return `<button class="tecla ancha" data-tecla="ENVIAR">${J.t('ENVIAR')}</button>`;
+            if (t === 'BORRAR') return `<button class="tecla ancha" data-tecla="BORRAR" aria-label="${J.t('Borrar')}">${J.iconos.borrar}</button>`;
             return `<button class="tecla" data-tecla="${t}">${t}</button>`;
           })
           .join('')}</div>`
@@ -172,37 +186,36 @@
         `<div class="ejemplo">${[...palabra]
           .map((l, i) => `<div class="casilla mini" data-estado="${i === pos ? color : 'llena'}">${l}</div>`)
           .join('')}</div>`;
+      const [d1, d2] = C.desbloqueoPistas;
       return `
-        <p>Adivina la palabra oculta en <b>${M} intentos</b>.</p>
+        <p>${J.t('Adivina la palabra oculta en <b>{m} intentos</b>.', { m: M })}</p>
         <ul>
-          <li>Escribe cualquier combinación de ${N} letras y pulsa <b>ENVIAR</b>.</li>
-          <li>Los colores te dirán lo cerca que estás.</li>
+          <li>${J.t('Escribe cualquier combinación de {n} letras y pulsa <b>{enviar}</b>.', { n: N, enviar: J.t('ENVIAR') })}</li>
+          <li>${J.t('Los colores te dirán lo cerca que estás.')}</li>
         </ul>
         ${
           conPistas
-            ? `<h3>Concepto y pistas</h3>
-        <p>🧠 Cada palabra llega con un <b>concepto</b>: una frase ingeniosa que la describe sin nombrarla. ¡Piensa antes de escribir!</p>
-        <p style="margin-top:6px">💡 Si te atascas, pulsa <b>Pista</b>:</p>
+            ? `<h3>${J.t('Concepto y pistas')}</h3>
+        <p>${J.t('🧠 Cada palabra llega con un <b>concepto</b>: una frase ingeniosa que la describe sin nombrarla. ¡Piensa antes de escribir!')}</p>
+        <p style="margin-top:6px">${J.t('💡 Si te atascas, pulsa <b>Pista</b>:')}</p>
         <ul>
-          <li>Tras ${C.desbloqueoPistas[0]} ${C.desbloqueoPistas[0] === 1 ? 'intento' : 'intentos'}: un <b>concepto ampliado</b>, más concreto.</li>
-          <li>Tras ${C.desbloqueoPistas[1]} intentos: una <b>letra</b> que aún no hayas descubierto.</li>
+          <li>${J.tn(d1, 'Tras {n} intento: un <b>concepto ampliado</b>, más concreto.', 'Tras {n} intentos: un <b>concepto ampliado</b>, más concreto.')}</li>
+          <li>${J.tn(d2, 'Tras {n} intento: una <b>letra</b> que aún no hayas descubierto.', 'Tras {n} intentos: una <b>letra</b> que aún no hayas descubierto.')}</li>
         </ul>
-        <p class="suave" style="margin-top:6px">Las pistas no rompen tu racha, pero se ven al compartir. ¿Te atreves a ganar «Sin pistas»?</p>`
+        <p class="suave" style="margin-top:6px">${J.t('Las pistas no rompen tu racha, pero se ven al compartir. ¿Te atreves a ganar «Sin pistas»?')}</p>`
             : ''
         }
-        <h3>Ejemplos</h3>
-        ${ejemplo(e1, 0, 'verde')}<p class="suave"><b>${e1[0]}</b> está en la palabra y en la posición correcta.</p>
-        ${ejemplo(e2, 1, 'amarillo')}<p class="suave"><b>${[...e2][1]}</b> está en la palabra pero en otra posición.</p>
-        ${ejemplo(e3, 2, 'gris')}<p class="suave"><b>${[...e3][2]}</b> no está en la palabra.</p>
+        <h3>${J.t('Ejemplos')}</h3>
+        ${ejemplo(e1, 0, 'verde')}<p class="suave">${J.t('<b>{l}</b> está en la palabra y en la posición correcta.', { l: [...e1][0] })}</p>
+        ${ejemplo(e2, 1, 'amarillo')}<p class="suave">${J.t('<b>{l}</b> está en la palabra pero en otra posición.', { l: [...e2][1] })}</p>
+        ${ejemplo(e3, 2, 'gris')}<p class="suave">${J.t('<b>{l}</b> no está en la palabra.', { l: [...e3][2] })}</p>
         <div class="ejemplo"><div class="casilla mini" data-estado="verde">R<span class="repes"><i class="v"></i><i class="a"></i></span></div></div>
-        <p class="suave"><b>Letras repetidas:</b> si una letra aparece varias veces en la palabra, verás un puntito por cada una.
-          <b style="color:#7ee2a8">●</b> verde = ya colocada, <b style="color:#f5cf6b">●</b> amarillo = falta por colocar.
-          Aquí: la R está bien y <b>hay otra R</b> en algún otro sitio. En el teclado verás <b>×2</b>.</p>
+        <p class="suave">${J.t('<b>Letras repetidas:</b> si una letra aparece varias veces en la palabra, verás un puntito por cada una. <b style="color:#7ee2a8">●</b> verde = ya colocada, <b style="color:#f5cf6b">●</b> amarillo = falta por colocar. Aquí: la R está bien y <b>hay otra R</b> en algún otro sitio. En el teclado verás <b>×2</b>.')}</p>
         <div class="separador"></div>
-        <p><b>📅 Diario:</b> una palabra al día, la misma para todos. ¡Mantén tu racha!</p>
-        <p><b>🎯 Práctica:</b> palabras ilimitadas para entrenar.</p>
-        <p class="suave" style="margin-top:8px">No hacen falta tildes (Á = A). La Ñ es una letra más.</p>
-        <button class="btn btn-principal btn-ancho" data-cerrar style="margin-top:16px">¡A jugar!</button>`;
+        <p>${J.t('<b>📅 Diario:</b> una palabra al día, la misma para todos. ¡Mantén tu racha!')}</p>
+        <p>${J.t('<b>🎯 Práctica:</b> palabras ilimitadas para entrenar.')}</p>
+        ${C.notaLetras ? `<p class="suave" style="margin-top:8px">${J.t(C.notaLetras)}</p>` : ''}
+        <button class="btn btn-principal btn-ancho" data-cerrar style="margin-top:16px">${J.t('¡A jugar!')}</button>`;
     }
 
     /* ---------------------------- Partidas ---------------------------- */
@@ -275,7 +288,7 @@
     function pintarCasilla(el, letra, color, rep = null) {
       el.textContent = letra;
       el.dataset.estado = color;
-      let etiqueta = `${letra}: ${NOMBRES_COLOR[color]}`;
+      let etiqueta = `${letra}: ${J.t(NOMBRES_COLOR[color])}`;
       if (rep) {
         // Un punto por cada vez que la letra aparece: verde = colocada, amarillo = falta por colocar
         const puntos = document.createElement('span');
@@ -283,7 +296,7 @@
         puntos.setAttribute('aria-hidden', 'true');
         puntos.innerHTML = Array.from({ length: rep.total }, (_, i) => `<i class="${i < rep.verdes ? 'v' : 'a'}"></i>`).join('');
         el.appendChild(puntos);
-        etiqueta += `. Aparece ${rep.total} veces en la palabra, ${rep.verdes} en su sitio`;
+        etiqueta += '. ' + J.t('Aparece {total} veces en la palabra, {verdes} en su sitio', rep);
       }
       el.setAttribute('aria-label', etiqueta);
     }
@@ -327,12 +340,12 @@
 
     function estadoBotonPista() {
       const usadas = partida.pistas || 0;
-      if (usadas >= TOTAL_PISTAS) return { clase: 'agotada', texto: '✓ Pistas usadas', disponible: false };
+      if (usadas >= TOTAL_PISTAS) return { clase: 'agotada', texto: J.t('✓ Pistas usadas'), disponible: false };
       if (partida.terminado) return { clase: 'agotada', texto: `💡 ${usadas}/${TOTAL_PISTAS}`, disponible: false };
       const faltan = C.desbloqueoPistas[usadas] - partida.intentos.length;
       if (faltan > 0)
-        return { clase: 'bloqueada', texto: `🔒 Pista en ${faltan} ${faltan === 1 ? 'intento' : 'intentos'}`, disponible: false, faltan };
-      return { clase: 'lista', texto: `💡 Pista ${usadas + 1}/${TOTAL_PISTAS}`, disponible: true };
+        return { clase: 'bloqueada', texto: J.tn(faltan, '🔒 Pista en {n} intento', '🔒 Pista en {n} intentos'), disponible: false, faltan };
+      return { clase: 'lista', texto: J.t('💡 Pista {a}/{b}', { a: usadas + 1, b: TOTAL_PISTAS }), disponible: true };
     }
 
     function pintarConcepto(animarUltima = false) {
@@ -344,11 +357,11 @@
       if (usadas >= 1) items.push(`<li><span class="ico">💡</span><span>${ampliada}</span></li>`);
       if (usadas >= 2 && partida.letraPista)
         items.push(
-          `<li><span class="ico">🔤</span><span>La <b>${partida.letraPista.pos + 1}.ª</b> letra es la <b class="letra-pista">${partida.letraPista.letra}</b>.</span></li>`
+          `<li><span class="ico">🔤</span><span>${J.t('La letra n.º <b>{p}</b> es la <b class="letra-pista">{l}</b>.', { p: partida.letraPista.pos + 1, l: partida.letraPista.letra })}</span></li>`
         );
       concepto.innerHTML = `
         <div class="concepto-cab">
-          <span class="concepto-tit">🧠 Concepto</span>
+          <span class="concepto-tit">🧠 ${J.t('Concepto')}</span>
           <button class="btn-pista ${b.clase}" id="btn-pista" ${partida.terminado || usadas >= TOTAL_PISTAS ? 'disabled' : ''}>${b.texto}</button>
         </div>
         <p class="concepto-txt">«${frase}»</p>
@@ -367,7 +380,7 @@
       if (!b.disponible) {
         if (b.faltan) {
           sfx('error');
-          J.ui.toast(`🔒 Haz ${b.faltan} ${b.faltan === 1 ? 'intento más' : 'intentos más'} para desbloquearla. ¡Piensa en el concepto!`, 2200);
+          J.ui.toast(J.tn(b.faltan, '🔒 Haz {n} intento más para desbloquearla. ¡Piensa en el concepto!', '🔒 Haz {n} intentos más para desbloquearla. ¡Piensa en el concepto!'), 2200);
           const btn = concepto.querySelector('#btn-pista');
           btn.classList.remove('sacudir');
           void btn.offsetWidth;
@@ -388,17 +401,17 @@
       const usados = partida.intentos.length;
       if (modo === 'diario') {
         const d = racha.datos;
-        const base = `Reto <b>#${J.fecha.numero(partida.dia)}</b> · ${J.fecha.legible(partida.dia)} · 🔥 <b>${d.actual}</b>`;
+        const base = `${J.t('Reto <b>#{n}</b>', { n: J.fecha.numero(partida.dia) })} · ${J.fecha.legible(partida.dia)} · 🔥 <b>${d.actual}</b>`;
         if (partida.terminado) {
-          estado.innerHTML = `${base} · Próxima en <b class="reloj-estado"></b>`;
+          estado.innerHTML = `${base} · ${J.t('Próxima en')} <b class="reloj-estado"></b>`;
           J.ui.cuentaAtras(estado.querySelector('.reloj-estado'), () => cargarModo('diario'));
         } else {
-          estado.innerHTML = `${base} · Intento <b>${Math.min(usados + 1, M)}/${M}</b>`;
+          estado.innerHTML = `${base} · ${J.t('Intento <b>{a}/{b}</b>', { a: Math.min(usados + 1, M), b: M })}`;
         }
       } else {
         estado.innerHTML = partida.terminado
-          ? `Práctica terminada · <button class="enlace" id="otra">${C.textoPractica} →</button>`
-          : `Modo práctica · Intento <b>${Math.min(usados + 1, M)}/${M}</b>`;
+          ? `${J.t('Práctica terminada')} · <button class="enlace" id="otra">${J.t(C.textoPractica)} →</button>`
+          : `${J.t('Modo práctica')} · ${J.t('Intento <b>{a}/{b}</b>', { a: Math.min(usados + 1, M), b: M })}`;
         const otra = estado.querySelector('#otra');
         if (otra) otra.addEventListener('click', reiniciarPractica);
       }
@@ -441,7 +454,7 @@
       if (bloqueado || partida.terminado) return;
       if ([...escrito].length < N) {
         sacudir();
-        J.ui.toast('Faltan letras');
+        J.ui.toast(J.t('Faltan letras'));
         return;
       }
       const intento = escrito;
@@ -496,7 +509,7 @@
     }
     const htmlLogrosRecientes = () =>
       logrosRecientes.length
-        ? `<div class="nuevos-logros">${logrosRecientes.map((l) => `<span>${l.icono} ¡Logro desbloqueado! <b>${l.titulo}</b></span>`).join('')}</div>`
+        ? `<div class="nuevos-logros">${logrosRecientes.map((l) => `<span>${l.icono} ${J.t('¡Logro desbloqueado!')} <b>${J.t(l.titulo)}</b></span>`).join('')}</div>`
         : '';
 
     function celebrar(f, nuevosLogros) {
@@ -515,7 +528,7 @@
     }
 
     function perder(nuevosLogros) {
-      J.ui.toast(`La palabra era ${partida.solucion}`, 3200);
+      J.ui.toast(J.t('La palabra era {p}', { p: partida.solucion }), 3200);
       J.ui.vibrar(150);
       sfx('derrota');
       avisarLogros(nuevosLogros);
@@ -530,7 +543,7 @@
       escrito = '';
       pintarTodo();
       actualizarEstado();
-      J.ui.toast('¡Nueva palabra! 🎯');
+      J.ui.toast(J.t('¡Nueva palabra! 🎯'));
     }
 
     /* ---------------------------- Resultado ---------------------------- */
@@ -539,14 +552,14 @@
       const titulo =
         modo === 'diario'
           ? `${C.nombre} #${J.fecha.numero(partida.dia)} ${marcador}/${M}`
-          : `${C.nombre} (práctica) ${marcador}/${M}`;
+          : `${C.nombre} (${J.t('práctica')}) ${marcador}/${M}`;
       const usadas = partida.pistas || 0;
       return J.Compartir.texto({
         titulo,
-        lineas: conPistas ? [usadas ? `💡 Pistas: ${usadas}/${TOTAL_PISTAS}` : '🧠 Sin pistas'] : [],
+        lineas: conPistas ? [usadas ? J.t('💡 Pistas: {a}/{b}', { a: usadas, b: TOTAL_PISTAS }) : J.t('🧠 Sin pistas')] : [],
         filas: partida.intentos.map((i) => evaluar(i, partida.solucion)),
         mapa: J.Compartir.MAPAS.letras,
-        pie: modo === 'diario' && racha.datos.actual > 0 ? `🔥 Racha: ${racha.datos.actual}` : '',
+        pie: modo === 'diario' && racha.datos.actual > 0 ? J.t('🔥 Racha: {n}', { n: racha.datos.actual }) : '',
         enlace: J.Compartir.enlace(C.rutaPublica),
       });
     }
@@ -557,14 +570,14 @@
       const palabra = [...partida.solucion]
         .map((l, i) => `<div class="casilla mini" data-estado="${partida.ganado ? 'verde' : 'gris'}" style="--i:${i}">${l}</div>`)
         .join('');
-      const titular = partida.ganado ? partida.mensaje || J.Racha.mensajeVictoria(n, M) : 'Esta vez no ha podido ser';
+      const titular = partida.ganado ? partida.mensaje || J.Racha.mensajeVictoria(n, M) : J.t('Esta vez no ha podido ser');
       const detalle = partida.ganado
-        ? `Lo has adivinado en <b>${n}</b> ${n === 1 ? 'intento' : 'intentos'}.`
+        ? J.tn(n, 'Lo has adivinado en <b>{n}</b> intento.', 'Lo has adivinado en <b>{n}</b> intentos.')
         : `${J.Racha.mensajeDerrota()}`;
       const pie =
         modo === 'diario'
-          ? `<div class="cuenta"><div class="lbl">Próxima palabra</div><div class="reloj" id="reloj-modal"></div></div>`
-          : `<button class="btn btn-secundario" id="btn-otra">${C.textoPractica}</button>`;
+          ? `<div class="cuenta"><div class="lbl">${J.t('Próxima palabra')}</div><div class="reloj" id="reloj-modal"></div></div>`
+          : `<button class="btn btn-secundario" id="btn-otra">${J.t(C.textoPractica)}</button>`;
       return `<div class="resultado">
           <div class="titular">${titular}</div>
           <div class="ejemplo revelada">${palabra}</div>
@@ -572,7 +585,7 @@
           ${conPistas ? `<p class="concepto-final">🧠 «${pistasDe(partida)[0]}»</p>` : ''}
           ${htmlLogrosRecientes()}
           <div class="pie-resultado">${pie}
-            <button class="btn btn-verde" id="btn-compartir">${J.iconos.compartir} Compartir</button>
+            <button class="btn btn-verde" id="btn-compartir">${J.iconos.compartir} ${J.t('Compartir')}</button>
           </div>
         </div><div class="separador"></div>`;
     }
@@ -582,9 +595,9 @@
       const hoy = J.fecha.hoy();
       const resaltar = modo === 'diario' && partida.ganado ? partida.intentos.length : null;
       cuerpo.innerHTML = `${htmlResultado()}
-        ${modo === 'practica' ? '<p class="suave centro">Estadísticas del modo diario</p>' : ''}
+        ${modo === 'practica' ? `<p class="suave centro">${J.t('Estadísticas del modo diario')}</p>` : ''}
         ${racha.htmlResumen(hoy, { resaltar })}
-        ${modo === 'practica' || !partida.terminado ? '' : `<button class="btn btn-secundario btn-ancho" id="btn-practica" style="margin-top:18px">🎯 Seguir jugando en modo práctica</button>`}`;
+        ${modo === 'practica' || !partida.terminado ? '' : `<button class="btn btn-secundario btn-ancho" id="btn-practica" style="margin-top:18px">${J.t('🎯 Seguir jugando en modo práctica')}</button>`}`;
       J.ui.cuentaAtras(document.getElementById('reloj-modal'), () => cargarModo('diario'));
       J.Compartir.conectarBoton(document.getElementById('btn-compartir'), textoCompartir);
       const otra = document.getElementById('btn-otra');
@@ -646,7 +659,7 @@
     const comprobarNuevoDia = () => {
       if (modo === 'diario' && !bloqueado && partida.dia !== J.fecha.hoy()) {
         cargarModo('diario');
-        J.ui.toast('¡Nueva palabra disponible! ✨', 2400);
+        J.ui.toast(J.t('¡Nueva palabra disponible! ✨'), 2400);
       }
     };
     setInterval(comprobarNuevoDia, 20000);
@@ -667,18 +680,18 @@
           if (bloqueado || partida.terminado) return null;
           const f = partida.intentos.length;
           const len = [...escrito].length;
-          if (len === N) return { el: teclas.ENVIAR, texto: '👉 ¡Pulsa ENVIAR!' };
-          if (len > 0) return { el: filas[f], suave: true, texto: `✍️ Te ${N - len === 1 ? 'falta 1 letra' : `faltan ${N - len} letras`}` };
+          if (len === N) return { el: teclas.ENVIAR, texto: J.t('👉 ¡Pulsa {enviar}!', { enviar: J.t('ENVIAR') }) };
+          if (len > 0) return { el: filas[f], suave: true, texto: J.tn(N - len, '✍️ Te falta {n} letra', '✍️ Te faltan {n} letras') };
           const pista = conPistas ? estadoBotonPista() : { disponible: false };
           if (pista.disponible && veces % 2 === 1)
-            return { el: concepto.querySelector('#btn-pista'), texto: '💡 ¿Atascado? Pide una pista' };
+            return { el: concepto.querySelector('#btn-pista'), texto: J.t('💡 ¿Atascado? Pide una pista') };
           if (f === 0) {
             const txt = concepto && concepto.querySelector('.concepto-txt');
             return veces % 2 === 0 && txt
-              ? { el: txt, suave: true, texto: '🧠 Lee el concepto y piensa' }
-              : { el: teclado, suave: true, texto: `⌨️ Escribe una palabra de ${N} letras` };
+              ? { el: txt, suave: true, texto: J.t('🧠 Lee el concepto y piensa') }
+              : { el: teclado, suave: true, texto: J.t('⌨️ Escribe una palabra de {n} letras', { n: N }) };
           }
-          return { el: filas[f], suave: true, texto: veces % 2 === 0 ? '🟩🟨 Usa los colores en tu próxima palabra' : '⌨️ Prueba otra palabra' };
+          return { el: filas[f], suave: true, texto: veces % 2 === 0 ? J.t('🟩🟨 Usa los colores en tu próxima palabra') : J.t('⌨️ Prueba otra palabra') };
         },
       });
     if (!J.almacen.leer(CLAVES.ayuda, false)) {

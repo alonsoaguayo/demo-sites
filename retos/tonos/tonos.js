@@ -128,7 +128,8 @@
     const CLAVE_ASPECTO = `${C.prefijo}:aspecto`;
     let aspecto = J.almacen.leer(CLAVE_ASPECTO, C.aspecto);
     if (!ASPECTOS[aspecto]) aspecto = 'refresco';
-    const pluralPiezas = () => ASPECTOS[aspecto].plural;
+    const pluralPiezas = () => J.t(ASPECTOS[aspecto].plural);
+    const nombreDe = (id) => J.t(porId[id].nombre); // nombre del color traducido
     const sfx = (nombre, i) => J.sonido && J.sonido.efecto(nombre, i);
 
     /* ---------------------------- Interfaz ---------------------------- */
@@ -136,33 +137,33 @@
     app.classList.add('tonos-app');
     app.innerHTML = `
       ${J.ui.barra(C.nombre, C.inicio)}
-      <nav class="pestanas" role="tablist" aria-label="Modo de juego">
-        <button role="tab" data-modo="diario">Diario</button>
-        <button role="tab" data-modo="practica">Práctica</button>
+      <nav class="pestanas" role="tablist" aria-label="${J.t('Modo de juego')}">
+        <button role="tab" data-modo="diario">${J.t('Diario')}</button>
+        <button role="tab" data-modo="practica">${J.t('Práctica')}</button>
       </nav>
-      <div class="niveles" role="radiogroup" aria-label="Nivel de dificultad">
-        <button role="radio" data-nivel="normal">🟢 Normal</button>
-        <button role="radio" data-nivel="experto">🔥 Experto</button>
+      <div class="niveles" role="radiogroup" aria-label="${J.t('Nivel de dificultad')}">
+        <button role="radio" data-nivel="normal">🟢 ${J.t('Normal')}</button>
+        <button role="radio" data-nivel="experto">🔥 ${J.t('Experto')}</button>
       </div>
       <p class="estado" id="estado" aria-live="polite"></p>
-      <section class="secreto" id="secreto" aria-label="Secuencia secreta"></section>
-      <section class="historial" id="historial" aria-label="Intentos anteriores"></section>
+      <section class="secreto" id="secreto" aria-label="${J.t('Secuencia secreta')}"></section>
+      <section class="historial" id="historial" aria-label="${J.t('Intentos anteriores')}"></section>
       <main class="tonos-zona">
         <div class="progreso" id="progreso" aria-live="polite"></div>
         <div class="fila-piezas" id="fila" style="--n:${N}"></div>
         <p class="pista" id="pista"></p>
-        <button class="btn btn-principal btn-comprobar" id="comprobar" data-sonido-propio>Comprobar</button>
+        <button class="btn btn-principal btn-comprobar" id="comprobar" data-sonido-propio>${J.t('Comprobar')}</button>
       </main>
-      ${J.ui.modal('m-ayuda', 'Cómo jugar', htmlAyuda())}
-      ${J.ui.modal('m-stats', 'Estadísticas', '<div id="stats-cuerpo"></div>')}
+      ${J.ui.modal('m-ayuda', J.t('Cómo jugar'), htmlAyuda())}
+      ${J.ui.modal('m-stats', J.t('Estadísticas'), '<div id="stats-cuerpo"></div>')}
       ${J.ui.modal(
         'm-ajustes',
-        'Ajustes',
+        J.t('Ajustes'),
         J.ui.htmlAjustes(
           `<div class="ajuste">
-                <div><b>Aspecto de las piezas</b><p class="suave">Elige cómo se ven tus colores.</p></div>
-                <select id="aj-aspecto" aria-label="Aspecto de las piezas">${Object.entries(ASPECTOS)
-                  .map(([k, a]) => `<option value="${k}">${a.nombre}</option>`)
+                <div><b>${J.t('Aspecto de las piezas')}</b><p class="suave">${J.t('Elige cómo se ven tus colores.')}</p></div>
+                <select id="aj-aspecto" aria-label="${J.t('Aspecto de las piezas')}">${Object.entries(ASPECTOS)
+                  .map(([k, a]) => `<option value="${k}">${J.t(a.nombre)}</option>`)
                   .join('')}</select>
               </div>`
         )
@@ -192,7 +193,7 @@
       P.forEach((p, i) => {
         elPieza[p.id].style.setProperty('--d', i * 430); // desfase de la animación "respira"
         const figura = ASPECTOS[aspecto].html();
-        elPieza[p.id].innerHTML = `<span class="cuerpo">${figura}</span><span class="nombre">${p.nombre}</span><span class="marca" aria-hidden="true">✓</span>`;
+        elPieza[p.id].innerHTML = `<span class="cuerpo">${figura}</span><span class="nombre">${J.t(p.nombre)}</span><span class="marca" aria-hidden="true">✓</span>`;
       });
       fila.dataset.aspecto = aspecto;
     }
@@ -202,22 +203,21 @@
     const segmentos = [...progreso.querySelectorAll('i')];
 
     function htmlAyuda() {
-      const muestra = P.map((p) => `<span class="punto" style="--c:${p.color}" title="${p.nombre}"></span>`).join('');
+      const muestra = P.map((p) => `<span class="punto" style="--c:${p.color}" title="${J.t(p.nombre)}"></span>`).join('');
       return `
-        <p>Hay una <b>secuencia oculta</b> con estos ${N} ${C.nombrePieza}, cada uno una sola vez:</p>
+        <p>${J.t('Hay una <b>secuencia oculta</b> con estos {n} colores, cada uno una sola vez:', { n: N })}</p>
         <div class="muestra">${muestra}</div>
         <ul>
-          <li><b>Arrastra</b> una pieza sobre otra, o <b>toca dos</b>, para intercambiarlas.</li>
-          <li>Pulsa <b>Comprobar</b>. Las posiciones correctas se marcan con <span class="chip-ok">✓</span>.</li>
-          <li>Las incorrectas <b>no se marcan</b>: ¡tendrás que deducirlo!</li>
-          <li>Tienes <b>${NIVELES.normal.max} intentos</b> para descubrir el orden completo.</li>
+          <li>${J.t('<b>Arrastra</b> una pieza sobre otra, o <b>toca dos</b>, para intercambiarlas.')}</li>
+          <li>${J.t('Pulsa <b>Comprobar</b>. Las posiciones correctas se marcan con <span class="chip-ok">✓</span>.')}</li>
+          <li>${J.t('Las incorrectas <b>no se marcan</b>: ¡tendrás que deducirlo!')}</li>
+          <li>${J.t('Tienes <b>{n} intentos</b> para descubrir el orden completo.', { n: NIVELES.normal.max })}</li>
         </ul>
-        <p style="margin-top:10px"><b>🔥 Nivel Experto:</b> solo te decimos <b>cuántas</b> están en su sitio, nunca cuáles. Tienes ${NIVELES.experto.max} intentos y una racha propia. ¡Deducción pura!</p>
-        ${C.ayudaExtra}
+        <p style="margin-top:10px">${J.t('<b>🔥 Nivel Experto:</b> solo te decimos <b>cuántas</b> están en su sitio, nunca cuáles. Tienes {n} intentos y una racha propia. ¡Deducción pura!', { n: NIVELES.experto.max })}</p>
         <div class="separador"></div>
-        <p><b>📅 Diario:</b> una secuencia al día, la misma para todos. ¡Mantén tu racha!</p>
-        <p><b>🎯 Práctica:</b> secuencias ilimitadas para entrenar.</p>
-        <button class="btn btn-principal btn-ancho" data-cerrar style="margin-top:16px">¡A jugar!</button>`;
+        <p>${J.t('<b>📅 Diario:</b> una secuencia al día, la misma para todos. ¡Mantén tu racha!')}</p>
+        <p>${J.t('<b>🎯 Práctica:</b> secuencias ilimitadas para entrenar.')}</p>
+        <button class="btn btn-principal btn-ancho" data-cerrar style="margin-top:16px">${J.t('¡A jugar!')}</button>`;
     }
 
     /* ---------------------------- Partidas ---------------------------- */
@@ -291,14 +291,14 @@
     /** Instrucciones visuales mientras no hay intentos. */
     function htmlInstrucciones() {
       return `<div class="historial-vacio">
-        <p class="pasos-tit">¿Cómo se juega?</p>
+        <p class="pasos-tit">${J.t('¿Cómo se juega?')}</p>
         <ol class="pasos">
-          <li><b>1</b><span>Toca dos ${pluralPiezas()} para <b>cambiarlas de sitio</b> 🔄</span></li>
-          <li><b>2</b><span>Pulsa <b>Comprobar</b> ✅</span></li>
+          <li><b>1</b><span>${J.t('Toca dos {piezas} para <b>intercambiar su posición</b> 🔄', { piezas: pluralPiezas() })}</span></li>
+          <li><b>2</b><span>${J.t('Pulsa <b>Comprobar</b> ✅')}</span></li>
           ${
             esExperto()
-              ? `<li><b>3</b><span>Solo verás <b>cuántas</b> están en su sitio, no cuáles. ¡Compara tus intentos y deduce! 🧠</span></li>`
-              : `<li><b>3</b><span>Las que estén en su sitio se marcan con ✓ y <b>se destapan arriba</b> 🔓</span></li>`
+              ? `<li><b>3</b><span>${J.t('Solo verás <b>cuántas</b> están en su sitio, no cuáles. ¡Compara tus intentos y deduce! 🧠')}</span></li>`
+              : `<li><b>3</b><span>${J.t('Las que estén en su sitio se marcan con ✓ y <b>se destapan arriba</b> 🔓')}</span></li>`
           }
         </ol>
       </div>`;
@@ -311,15 +311,15 @@
       const huecos = partida.solucion.map((idSol, pos) => {
         const t = esExperto() ? null : partida.intentos.find((x) => x.aciertos[pos]);
         const id = partida.terminado ? idSol : t ? t.orden[pos] : null;
-        if (!id) return `<span class="hueco" title="Posición ${pos + 1}: desconocida">?</span>`;
+        if (!id) return `<span class="hueco" title="${J.t('Posición {n}: desconocida', { n: pos + 1 })}">?</span>`;
         conocidas.add(pos);
         const nuevo = animar && !conocidasAntes.has(pos);
         const p = porId[id];
-        return `<span class="hueco destapado ${nuevo ? 'nuevo' : ''}" style="--c:${p.color};--d:${pos * 80}ms" title="Posición ${pos + 1}: ${p.nombre}"></span>`;
+        return `<span class="hueco destapado ${nuevo ? 'nuevo' : ''}" style="--c:${p.color};--d:${pos * 80}ms" title="${J.t('Posición {n}', { n: pos + 1 })}: ${J.t(p.nombre)}"></span>`;
       });
       conocidasAntes = conocidas;
       const total = conocidas.size;
-      secreto.innerHTML = `<span class="secreto-tit">${partida.terminado ? (partida.ganado ? '🔓 ¡Secuencia descubierta!' : '🔓 La secuencia era') : esExperto() ? '🔒 Secuencia secreta · nivel experto' : `🔒 Secuencia secreta · ${total}/${N}`}</span>
+      secreto.innerHTML = `<span class="secreto-tit">${partida.terminado ? (partida.ganado ? J.t('🔓 ¡Secuencia descubierta!') : J.t('🔓 La secuencia era')) : esExperto() ? J.t('🔒 Secuencia secreta · nivel experto') : J.t('🔒 Secuencia secreta · {a}/{b}', { a: total, b: N })}</span>
         <div class="secreto-fila">${huecos.join('')}</div>`;
     }
 
@@ -330,7 +330,7 @@
         <div class="h-piezas">${t.orden
           .map(
             (id, p) =>
-              `<span class="h-punto ${t.aciertos[p] && !esExperto() ? 'ok' : ''}" style="--c:${porId[id].color};--d:${p * 60}ms" title="${porId[id].nombre}${t.aciertos[p] && !esExperto() ? ' ✓' : ''}"></span>`
+              `<span class="h-punto ${t.aciertos[p] && !esExperto() ? 'ok' : ''}" style="--c:${porId[id].color};--d:${p * 60}ms" title="${nombreDe(id)}${t.aciertos[p] && !esExperto() ? ' ✓' : ''}"></span>`
           )
           .join('')}</div>
         <span class="h-cuenta">${n}/${N}</span>
@@ -342,7 +342,7 @@
         const el = elPieza[id];
         const ok = confirmada(id, pos);
         el.classList.toggle('correcta', ok);
-        el.setAttribute('aria-label', `${porId[id].nombre}, posición ${pos + 1}${ok ? ', correcta' : ''}`);
+        el.setAttribute('aria-label', `${nombreDe(id)}, ${J.t('Posición {n}', { n: pos + 1 })}${ok ? ', ' + J.t('correcta') : ''}`);
         el.setAttribute('aria-pressed', seleccion === pos);
       });
     }
@@ -352,33 +352,33 @@
       const n = ultimo ? ultimo.aciertos.filter(Boolean).length : 0;
       segmentos.forEach((s, i) => s.classList.toggle('on', i < n));
       progreso.querySelector('.progreso-txt').innerHTML = ultimo
-        ? `<b>${n}</b> de ${N} en su sitio`
-        : `Ordena los ${C.nombrePieza} y comprueba`;
+        ? J.t('<b>{a}</b> de {b} en su sitio', { a: n, b: N })
+        : J.t('Ordena los colores y comprueba');
     }
 
     function actualizarEstado() {
       const usados = partida.intentos.length;
-      const intento = `Intento <b>${Math.min(usados + 1, M)}/${M}</b>`;
+      const intento = J.t('Intento <b>{a}/{b}</b>', { a: Math.min(usados + 1, M), b: M });
       if (modo === 'diario') {
-        const base = `Reto <b>#${J.fecha.numero(partida.dia)}</b> · ${J.fecha.legible(partida.dia)} · 🔥 <b>${racha.datos.actual}</b>`;
+        const base = `${J.t('Reto <b>#{n}</b>', { n: J.fecha.numero(partida.dia) })} · ${J.fecha.legible(partida.dia)} · 🔥 <b>${racha.datos.actual}</b>`;
         if (partida.terminado) {
-          estado.innerHTML = `${base} · Próxima en <b class="reloj-estado"></b>`;
+          estado.innerHTML = `${base} · ${J.t('Próxima en')} <b class="reloj-estado"></b>`;
           J.ui.cuentaAtras(estado.querySelector('.reloj-estado'), () => cargarModo('diario'));
         } else estado.innerHTML = `${base} · ${intento}`;
       } else {
-        estado.innerHTML = partida.terminado ? 'Práctica terminada' : `Modo práctica · ${intento}`;
+        estado.innerHTML = partida.terminado ? J.t('Práctica terminada') : `${J.t('Modo práctica')} · ${intento}`;
       }
     }
 
     function actualizarControles() {
       fila.classList.toggle('terminada', partida.terminado);
       if (partida.terminado) {
-        btnComprobar.textContent = modo === 'practica' ? C.textoPractica : 'Ver resultado';
-        pista.textContent = partida.ganado ? C.textoExito : 'Se acabaron los intentos';
+        btnComprobar.textContent = modo === 'practica' ? J.t(C.textoPractica) : J.t('Ver resultado');
+        pista.textContent = partida.ganado ? J.t(C.textoExito) : J.t('Se acabaron los intentos');
       } else {
-        btnComprobar.textContent = 'Comprobar';
+        btnComprobar.textContent = J.t('Comprobar');
         pista.textContent =
-          seleccion !== null ? 'Ahora toca otra pieza para intercambiarlas' : 'Arrastra o toca dos piezas para intercambiarlas';
+          seleccion !== null ? J.t('Ahora toca otra pieza para intercambiarlas') : J.t('Arrastra o toca dos piezas para intercambiarlas');
       }
     }
 
@@ -595,7 +595,7 @@
       limpiarSeleccion();
       const orden = partida.orden.slice();
       if (partida.intentos.some((t) => t.orden.join() === orden.join())) {
-        J.ui.toast('Ya probaste este orden');
+        J.ui.toast(J.t('Ya probaste este orden'));
         sfx('error');
         fila.classList.remove('sacudir');
         void fila.offsetWidth;
@@ -653,9 +653,9 @@
         actualizarControles();
         if (partida.ganado) celebrar(nuevosLogros);
         else if (partida.terminado) perder(nuevosLogros);
-        else if (n === N - 2) J.ui.toast('¡Casi! Solo te faltan dos 🔥');
+        else if (n === N - 2) J.ui.toast(J.t('¡Casi! Solo te faltan dos 🔥'));
         else if (n > 0 && n >= Math.max(...partida.intentos.slice(0, -1).map((t) => t.aciertos.filter(Boolean).length), 0) + 2)
-          J.ui.toast('¡Gran avance! 💪');
+          J.ui.toast(J.t('¡Gran avance! 💪'));
       }, N * 140 + 380);
     }
 
@@ -666,7 +666,7 @@
     }
     const htmlLogrosRecientes = () =>
       logrosRecientes.length
-        ? `<div class="nuevos-logros">${logrosRecientes.map((l) => `<span>${l.icono} ¡Logro desbloqueado! <b>${l.titulo}</b></span>`).join('')}</div>`
+        ? `<div class="nuevos-logros">${logrosRecientes.map((l) => `<span>${l.icono} ${J.t('¡Logro desbloqueado!')} <b>${J.t(l.titulo)}</b></span>`).join('')}</div>`
         : '';
 
     function celebrar(nuevosLogros) {
@@ -687,7 +687,7 @@
     }
 
     function perder(nuevosLogros) {
-      J.ui.toast('¡Se acabaron los intentos!', 2400);
+      J.ui.toast(J.t('¡Se acabaron los intentos!'), 2400);
       J.ui.vibrar(150);
       sfx('derrota');
       avisarLogros(nuevosLogros);
@@ -706,17 +706,17 @@
       movimientos = 0;
       pintarTodo();
       chocolatear();
-      J.ui.toast('¡Nueva secuencia! 🎯');
+      J.ui.toast(J.t('¡Nueva secuencia! 🎯'));
     }
 
     /* ---------------------------- Resultado ---------------------------- */
     function textoCompartir() {
       const n = partida.intentos.length;
-      const nombre = esExperto() ? `${C.nombre} EXPERTO` : C.nombre;
-      const titulo = modo === 'diario' ? `${nombre} #${J.fecha.numero(partida.dia)}` : `${nombre} (práctica)`;
+      const nombre = esExperto() ? `${C.nombre} ${J.t('EXPERTO')}` : C.nombre;
+      const titulo = modo === 'diario' ? `${nombre} #${J.fecha.numero(partida.dia)}` : `${nombre} (${J.t('práctica')})`;
       const linea = partida.ganado
-        ? `Resuelto en ${n} ${n === 1 ? 'intento' : 'intentos'}`
-        : `Sin resolver (X/${M})`;
+        ? J.tn(n, 'Resuelto en {n} intento', 'Resuelto en {n} intentos')
+        : J.t('Sin resolver (X/{m})', { m: M });
       return J.Compartir.texto({
         titulo,
         lineas: [linea],
@@ -727,7 +727,7 @@
             : t.aciertos.map((a) => (a ? 'si' : 'no'))
         ),
         mapa: J.Compartir.MAPAS.posiciones,
-        pie: modo === 'diario' && racha.datos.actual > 0 ? `🔥 Racha: ${racha.datos.actual}` : '',
+        pie: modo === 'diario' && racha.datos.actual > 0 ? J.t('🔥 Racha: {n}', { n: racha.datos.actual }) : '',
         enlace: J.Compartir.enlace(C.rutaPublica),
       });
     }
@@ -738,22 +738,22 @@
       const sol = partida.solucion
         .map(
           (id, i) =>
-            `<span class="sol-pieza" style="--c:${porId[id].color};--i:${i}"><span class="punto"></span><small>${porId[id].nombre}</small></span>`
+            `<span class="sol-pieza" style="--c:${porId[id].color};--i:${i}"><span class="punto"></span><small>${nombreDe(id)}</small></span>`
         )
         .join('');
       const pie =
         modo === 'diario'
-          ? `<div class="cuenta"><div class="lbl">Próximo reto</div><div class="reloj" id="reloj-modal"></div></div>`
-          : `<button class="btn btn-secundario" id="btn-otra">${C.textoPractica}</button>`;
+          ? `<div class="cuenta"><div class="lbl">${J.t('Próximo reto')}</div><div class="reloj" id="reloj-modal"></div></div>`
+          : `<button class="btn btn-secundario" id="btn-otra">${J.t(C.textoPractica)}</button>`;
       return `<div class="resultado">
-          <div class="titular">${partida.ganado ? partida.mensaje || J.Racha.mensajeVictoria(n, M) : 'Esta vez no ha podido ser'}</div>
+          <div class="titular">${partida.ganado ? partida.mensaje || J.Racha.mensajeVictoria(n, M) : J.t('Esta vez no ha podido ser')}</div>
           <p class="detalle">${
-            partida.ganado ? `Resuelto en <b>${n}</b> ${n === 1 ? 'intento' : 'intentos'}.` : `${J.Racha.mensajeDerrota()} La secuencia era:`
+            partida.ganado ? J.tn(n, 'Resuelto en <b>{n}</b> intento.', 'Resuelto en <b>{n}</b> intentos.') : `${J.Racha.mensajeDerrota()} ${J.t('La secuencia era:')}`
           }</p>
           <div class="solucion">${sol}</div>
           ${htmlLogrosRecientes()}
           <div class="pie-resultado">${pie}
-            <button class="btn btn-verde" id="btn-compartir">${J.iconos.compartir} Compartir</button>
+            <button class="btn btn-verde" id="btn-compartir">${J.iconos.compartir} ${J.t('Compartir')}</button>
           </div>
         </div><div class="separador"></div>`;
     }
@@ -762,9 +762,9 @@
       const cuerpo = document.getElementById('stats-cuerpo');
       const resaltar = modo === 'diario' && partida.ganado ? partida.intentos.length : null;
       cuerpo.innerHTML = `${htmlResultado()}
-        ${modo === 'practica' ? '<p class="suave centro">Estadísticas del modo diario</p>' : ''}
+        ${modo === 'practica' ? `<p class="suave centro">${J.t('Estadísticas del modo diario')}</p>` : ''}
         ${racha.htmlResumen(J.fecha.hoy(), { resaltar })}
-        ${modo === 'diario' && partida.terminado ? `<button class="btn btn-secundario btn-ancho" id="btn-practica" style="margin-top:18px">🎯 Seguir jugando en modo práctica</button>` : ''}`;
+        ${modo === 'diario' && partida.terminado ? `<button class="btn btn-secundario btn-ancho" id="btn-practica" style="margin-top:18px">${J.t('🎯 Seguir jugando en modo práctica')}</button>` : ''}`;
       J.ui.cuentaAtras(document.getElementById('reloj-modal'), () => cargarModo('diario'));
       J.Compartir.conectarBoton(document.getElementById('btn-compartir'), textoCompartir);
       const otra = document.getElementById('btn-otra');
@@ -793,7 +793,7 @@
         nivel = b.dataset.nivel;
         J.almacen.guardar(CLAVES.nivel, nivel);
         cargarModo(modo);
-        J.ui.toast(esExperto() ? '🔥 Nivel Experto: solo sabrás cuántas aciertas' : '🟢 Nivel Normal', 2200);
+        J.ui.toast(esExperto() ? J.t('🔥 Nivel Experto: solo sabrás cuántas aciertas') : J.t('🟢 Nivel Normal'), 2200);
       })
     );
     app.querySelector('[data-accion="ayuda"]').addEventListener('click', () => J.ui.abrir('m-ayuda'));
@@ -807,7 +807,7 @@
     const comprobarNuevoDia = () => {
       if (modo === 'diario' && !bloqueado && !arrastre && partida.dia !== J.fecha.hoy()) {
         cargarModo('diario');
-        J.ui.toast('¡Nuevo reto disponible! ✨', 2400);
+        J.ui.toast(J.t('¡Nuevo reto disponible! ✨'), 2400);
       }
     };
     setInterval(comprobarNuevoDia, 20000);
@@ -838,25 +838,25 @@
         paso(veces) {
           if (bloqueado || arrastre || partida.terminado) return null;
           const piezaEn = (pos) => elPieza[partida.orden[pos]];
-          if (seleccion !== null) return { el: fila, texto: `Ahora toca otra pieza para intercambiarla con la elegida` };
-          if (movimientos > 0) return { el: btnComprobar, texto: '¡Pulsa Comprobar para ver cuántas están en su sitio!' };
+          if (seleccion !== null) return { el: fila, texto: J.t('Ahora toca otra pieza para intercambiarla con la elegida') };
+          if (movimientos > 0) return { el: btnComprobar, texto: J.t('¡Pulsa Comprobar para ver cuántas están en su sitio!') };
           // Dos piezas no confirmadas para la demostración de la "mano"
           const libres = partida.orden.map((id, pos) => pos).filter((pos) => !confirmada(partida.orden[pos], pos));
           const a = libres[0];
           const b = libres[Math.min(libres.length - 1, 2)];
           if (!partida.intentos.length) {
             return veces % 2 === 0 && a !== b
-              ? { el: piezaEn(a), extra: [piezaEn(b)], mano: [piezaEn(a), piezaEn(b)], texto: `Toca dos ${pluralPiezas()} para cambiarlas de sitio 🔄` }
-              : { el: secreto, texto: `Adivina el orden secreto de estos ${N} colores 🔒` };
+              ? { el: piezaEn(a), extra: [piezaEn(b)], mano: [piezaEn(a), piezaEn(b)], texto: J.t('Toca dos {piezas} para intercambiar su posición 🔄', { piezas: pluralPiezas() }) }
+              : { el: secreto, texto: J.t('Adivina el orden secreto de estos {n} colores 🔒', { n: N }) };
           }
           return a !== b && veces % 2 === 0
             ? {
                 el: piezaEn(a),
                 extra: [piezaEn(b)],
                 mano: [piezaEn(a), piezaEn(b)],
-                texto: esExperto() ? 'Cambia dos de sitio y fíjate si sube o baja el número de aciertos' : 'Mueve las que no tienen ✓ y vuelve a comprobar',
+                texto: esExperto() ? J.t('Cambia dos de sitio y fíjate si sube o baja el número de aciertos') : J.t('Mueve las que no tienen ✓ y vuelve a comprobar'),
               }
-            : { el: btnComprobar, texto: 'Cambia algo de sitio y pulsa Comprobar' };
+            : { el: btnComprobar, texto: J.t('Cambia algo de sitio y pulsa Comprobar') };
         },
       });
     if (!J.almacen.leer(CLAVES.ayuda, false)) {

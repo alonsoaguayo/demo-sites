@@ -11,7 +11,8 @@
   'use strict';
   const J = global.Juegos;
 
-  /* Logros por defecto (se pueden sustituir con opciones.logros) */
+  /* Logros por defecto (se pueden sustituir con opciones.logros).
+     Título y descripción se escriben en español y se traducen al mostrarlos. */
   const LOGROS_BASE = [
     { id: 'primera', icono: '🌱', titulo: 'Primer paso', desc: 'Completa tu primer reto diario', cumple: (d) => d.ganadas >= 1 },
     { id: 'racha3', icono: '🔥', titulo: 'En marcha', desc: '3 días seguidos', cumple: (d) => d.maxima >= 3 },
@@ -109,7 +110,7 @@
 
     htmlCifras(hoy, etiquetas = {}) {
       const d = this.actualizar(hoy);
-      const e = Object.assign({ jugadas: 'Jugadas', victorias: '% Victorias', actual: 'Racha actual', maxima: 'Racha máxima' }, etiquetas);
+      const e = Object.assign({ jugadas: J.t('Jugadas'), victorias: J.t('% Victorias'), actual: J.t('Racha actual'), maxima: J.t('Racha máxima') }, etiquetas);
       return `<div class="stats">
         <div><div class="num">${d.jugadas}</div><div class="lbl">${e.jugadas}</div></div>
         <div><div class="num">${this.porcentajeVictorias()}</div><div class="lbl">${e.victorias}</div></div>
@@ -144,7 +145,7 @@
       const d = this.datos;
       return `<div class="logros">${this.logrosDisponibles
         .map(
-          (l) => `<span class="logro ${d.logros.includes(l.id) ? '' : 'bloqueado'}" title="${l.desc}">${l.icono} ${l.titulo}</span>`
+          (l) => `<span class="logro ${d.logros.includes(l.id) ? '' : 'bloqueado'}" title="${J.t(l.desc)}">${l.icono} ${J.t(l.titulo)}</span>`
         )
         .join('')}</div>`;
     }
@@ -153,14 +154,15 @@
     htmlResumen(hoy, { resaltar, conDistribucion = true } = {}) {
       return `${this.htmlCifras(hoy)}
         <p class="mensaje-racha">${Racha.mensajeRacha(this.datos.actual)}</p>
-        <h3>Últimos 7 días</h3>${this.htmlSemana(hoy)}
-        ${conDistribucion ? `<h3>Distribución de intentos</h3>${this.htmlDistribucion(resaltar)}` : ''}
-        <h3>Logros</h3>${this.htmlLogros()}`;
+        <h3>${J.t('Últimos 7 días')}</h3>${this.htmlSemana(hoy)}
+        ${conDistribucion ? `<h3>${J.t('Distribución de intentos')}</h3>${this.htmlDistribucion(resaltar)}` : ''}
+        <h3>${J.t('Logros')}</h3>${this.htmlLogros()}`;
     }
   }
 
   /* ---------------- Mensajes motivadores en español ---------------- */
-  const elegir = (lista) => lista[Math.floor(Math.random() * lista.length)];
+  // Los mensajes se escriben en español y se traducen al elegirlos
+  const elegir = (lista) => J.t(lista[Math.floor(Math.random() * lista.length)]);
 
   Racha.MENSAJES = {
     victoria: [
@@ -198,13 +200,13 @@
   };
   Racha.mensajeDerrota = () => elegir(Racha.MENSAJES.derrota);
   /** Frase de constancia estable para todo el día (no cambia al recargar). */
-  Racha.fraseDelDia = (hoy) => J.azar.delDia(Racha.MENSAJES.constancia, hoy, 'frases');
+  Racha.fraseDelDia = (hoy) => J.t(J.azar.delDia(Racha.MENSAJES.constancia, hoy, 'frases'));
   Racha.mensajeRacha = function (n) {
-    if (!n) return '¡Supera el reto de hoy para empezar una racha! 🔥';
-    if (n === 1) return '¡Racha iniciada! Vuelve mañana para mantenerla.';
-    if (n < 7) return `🔥 ${n} días seguidos. ¡Sigue así!`;
-    if (n < 30) return `🔥 ¡${n} días! Tu constancia es admirable.`;
-    return `👑 ¡${n} días seguidos! Eres imparable.`;
+    if (!n) return J.t('¡Supera el reto de hoy para empezar una racha! 🔥');
+    if (n === 1) return J.t('¡Racha iniciada! Vuelve mañana para mantenerla.');
+    if (n < 7) return J.t('🔥 {n} días seguidos. ¡Sigue así!', { n });
+    if (n < 30) return J.t('🔥 ¡{n} días! Tu constancia es admirable.', { n });
+    return J.t('👑 ¡{n} días seguidos! Eres imparable.', { n });
   };
 
   Racha.LOGROS_BASE = LOGROS_BASE;
