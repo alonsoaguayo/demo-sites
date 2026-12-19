@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0e1c">
+  <meta name="description" content="Retos diarios en español: LETRO, TONOS y mini-retos para coros.">
+  <title>Retos diarios · LETRO y TONOS</title>
+  <meta name="claude:search" content="Portada de retos diarios en español con tarjetas para LETRO, TONOS y mini-retos para coros. Muestra la racha de cada juego y qué retos quedan pendientes hoy. Estilo oscuro con tarjetas de colores.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%238b5cf6'/><text x='50' y='70' font-size='58' text-anchor='middle'>🧩</text></svg>">
+  <link rel="stylesheet" href="comun/base.css">
+  <style>
+    .inicio { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 28px) 18px 40px; }
+    .cabecera { text-align: center; }
+    .cabecera .logo { font-size: 2.3rem; display: block; }
+    .cabecera p { color: var(--texto-suave); margin-top: 6px; }
+    .resumen-racha {
+      margin: 20px auto 0; width: max-content; max-width: 100%;
+      padding: 8px 18px; border-radius: 999px;
+      background: var(--superficie); border: 1px solid var(--borde);
+      font-weight: 700; font-size: .9rem;
+    }
+    .seccion { margin-top: 28px; }
+    .seccion > h2 {
+      font-size: .75rem; text-transform: uppercase; letter-spacing: .16em;
+      color: var(--texto-suave); margin: 0 0 12px 4px;
+    }
+    .juego {
+      position: relative;
+      display: flex; align-items: center; gap: 16px;
+      padding: 16px; margin-bottom: 12px;
+      border-radius: 20px;
+      background: var(--superficie); border: 1px solid var(--borde);
+      transition: transform .18s, border-color .2s, box-shadow .2s;
+      animation: subir .5s cubic-bezier(.2,.9,.3,1.2) both;
+    }
+    .juego:nth-child(2) { animation-delay: .06s; } .juego:nth-child(3) { animation-delay: .12s; } .juego:nth-child(4) { animation-delay: .18s; }
+    @keyframes subir { from { opacity: 0; transform: translateY(16px); } }
+    .juego:hover { transform: translateY(-2px); border-color: var(--acento); box-shadow: 0 10px 30px rgba(139,92,246,.2); }
+    .juego:active { transform: scale(.98); }
+    .icono {
+      width: 64px; height: 64px; flex: none; border-radius: 16px;
+      display: grid; place-items: center; font-size: 1.9rem; font-weight: 900; color: #fff;
+    }
+    .info { flex: 1; min-width: 0; }
+    .info h3 { font-size: 1.15rem; letter-spacing: .06em; }
+    .info p { color: var(--texto-suave); font-size: .86rem; margin-top: 2px; line-height: 1.35; }
+    .insignias { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .insignia { font-size: .72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--superficie-2); }
+    .insignia.hecho { background: rgba(47,179,107,.18); color: #7ee2a8; }
+    .insignia.pendiente { background: rgba(236,72,153,.16); color: #f9a8d4; }
+    .flecha { color: var(--texto-suave); font-size: 1.4rem; }
+    .mini-letro { display: grid; grid-template-columns: repeat(3, 15px); gap: 3px; }
+    .mini-letro i { width: 15px; height: 15px; border-radius: 3px; }
+    .mini-tonos { display: flex; gap: 3px; align-items: flex-end; }
+    .mini-tonos i { width: 8px; height: 30px; border-radius: 3px 3px 6px 6px; }
+    footer { text-align: center; color: var(--texto-suave); font-size: .78rem; margin-top: 30px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <main class="inicio">
+    <header class="cabecera">
+      <span class="logo">RETOS</span>
+      <p>Un minuto al día. Tu racha, tus reglas.</p>
+      <div class="resumen-racha" id="resumen"></div>
+    </header>
+
+    <section class="seccion">
+      <h2>Juegos diarios</h2>
+      <a class="juego" href="letro/index.html" data-prefijo="letro">
+        <div class="icono" style="background:linear-gradient(135deg,#2fb36b,#1d7f4a)">
+          <div class="mini-letro">
+            <i style="background:#3b3f61"></i><i style="background:#e0b03a"></i><i style="background:#3b3f61"></i>
+            <i style="background:#fff"></i><i style="background:#fff"></i><i style="background:#fff"></i>
+          </div>
+        </div>
+        <div class="info">
+          <h3>LETRO</h3>
+          <p>Adivina la palabra de 5 letras en 6 intentos.</p>
+          <div class="insignias"></div>
+        </div>
+        <span class="flecha">›</span>
+      </a>
+      <a class="juego" href="tonos/index.html" data-prefijo="tonos">
+        <div class="icono" style="background:#1c1f3c;border:1px solid var(--borde)">
+          <div class="mini-tonos">
+            <i style="background:#ef4444"></i><i style="background:#f97316"></i><i style="background:#facc15"></i>
+            <i style="background:#22c55e"></i><i style="background:#3b82f6"></i><i style="background:#a855f7"></i>
+          </div>
+        </div>
+        <div class="info">
+          <h3>TONOS</h3>
+          <p>Descubre el orden secreto de los 6 colores.</p>
+          <div class="insignias"></div>
+        </div>
+        <span class="flecha">›</span>
+      </a>
+    </section>
+
+    <section class="seccion">
+      <h2>Para coros · Gestión de Coros</h2>
+      <a class="juego" href="coros/armonia.html" data-prefijo="armonia">
+        <div class="icono" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">🎵</div>
+        <div class="info">
+          <h3>ARMONÍA</h3>
+          <p>Encuentra la formación secreta de las 6 voces del coro.</p>
+          <div class="insignias"></div>
+        </div>
+        <span class="flecha">›</span>
+      </a>
+      <a class="juego" href="coros/letro-coral.html" data-prefijo="letro-coral">
+        <div class="icono" style="background:linear-gradient(135deg,#ec4899,#be185d)">♪</div>
+        <div class="info">
+          <h3>LETRO CORAL</h3>
+          <p>La palabra musical del día para coristas.</p>
+          <div class="insignias"></div>
+        </div>
+        <span class="flecha">›</span>
+      </a>
+      <a class="juego" href="coros/diario-ensayo.html" data-prefijo="ensayo" data-habito="1">
+        <div class="icono" style="background:linear-gradient(135deg,#f97316,#c2410c)">🔥</div>
+        <div class="info">
+          <h3>DIARIO DE ENSAYO</h3>
+          <p>Registra tu práctica diaria y mantén la racha.</p>
+          <div class="insignias"></div>
+        </div>
+        <span class="flecha">›</span>
+      </a>
+    </section>
+
+    <footer>
+      Gratis, sin anuncios y sin registro.<br>Tus datos se guardan solo en este dispositivo.
+    </footer>
+  </main>
+
+  <script src="comun/nucleo.js"></script>
+  <script src="comun/racha.js"></script>
+  <script>
+    (function () {
+      const J = Juegos;
+      const hoy = J.fecha.hoy();
+      let pendientes = 0;
+      let mejor = 0;
+      document.querySelectorAll('.juego').forEach((tarjeta) => {
+        const racha = new J.Racha(`${tarjeta.dataset.prefijo}:racha`);
+        const d = racha.actualizar(hoy);
+        const hecho = racha.yaJugado(hoy);
+        if (!hecho) pendientes++;
+        mejor = Math.max(mejor, d.actual);
+        const habito = tarjeta.dataset.habito;
+        tarjeta.querySelector('.insignias').innerHTML = `
+          <span class="insignia ${hecho ? 'hecho' : 'pendiente'}">${hecho ? '✓ Hecho hoy' : habito ? '● Pendiente hoy' : `● Reto #${J.fecha.numero(hoy)} disponible`}</span>
+          ${d.actual ? `<span class="insignia">🔥 ${d.actual}</span>` : ''}`;
+      });
+      document.getElementById('resumen').textContent = pendientes
+        ? `${mejor ? `🔥 Tu mejor racha activa: ${mejor} · ` : ''}${pendientes} ${pendientes === 1 ? 'reto pendiente' : 'retos pendientes'} hoy`
+        : '🏆 ¡Has completado todos los retos de hoy!';
+    })();
+  </script>
+</body>
+</html>

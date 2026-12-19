@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0d0e1c">
+  <meta name="description" content="LETRO: adivina la palabra de 5 letras del día. Juego diario en español.">
+  <title>LETRO · La palabra del día</title>
+  <meta name="claude:search" content="Juego de palabras diario en español: adivina la palabra de 5 letras en 6 intentos con pistas de colores verde, amarillo y gris. Teclado en pantalla con Ñ, modo práctica, rachas y resultado compartible con emojis. Parecido al género de adivinar palabras diarias.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232fb36b'/><text x='50' y='72' font-size='64' font-family='Arial' font-weight='900' text-anchor='middle' fill='white'>L</text></svg>">
+  <link rel="stylesheet" href="../comun/base.css">
+  <link rel="stylesheet" href="letro.css">
+</head>
+<body>
+  <div class="app" id="app"></div>
+
+  <script src="../comun/nucleo.js"></script>
+  <script src="../comun/racha.js"></script>
+  <script src="../comun/compartir.js"></script>
+  <script src="palabras.js"></script>
+  <script src="pistas.js"></script>
+  <script src="letro.js"></script>
+  <script>
+    Juegos.iniciarLetro({
+      nombre: 'LETRO',
+      prefijo: 'letro',
+      sal: 'letro-v1',
+      palabras: window.LETRO_PALABRAS,
+      pistas: window.LETRO_PISTAS,
+      inicio: '../index.html',
+    });
+  </script>
+</body>
+</html>

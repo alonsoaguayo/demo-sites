@@ -1,0 +1,405 @@
+/* ==========================================================================
+   NÚCLEO COMÚN — utilidades compartidas por todos los juegos
+   Sin dependencias, sin módulos ES (para que funcione abriendo el HTML
+   directamente con file:// y dentro de Capacitor/Cordova).
+   Todo se publica en el espacio de nombres global `Juegos`.
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const J = (global.Juegos = global.Juegos || {});
+
+  /* ------------------------------------------------------------------------
+     Almacenamiento (localStorage con tolerancia a errores)
+     ------------------------------------------------------------------------ */
+  J.almacen = {
+    leer(clave, porDefecto) {
+      try {
+        const v = localStorage.getItem(clave);
+        return v === null ? porDefecto : JSON.parse(v);
+      } catch (e) {
+        return porDefecto;
+      }
+    },
+    guardar(clave, valor) {
+      try {
+        localStorage.setItem(clave, JSON.stringify(valor));
+      } catch (e) {
+        /* almacenamiento lleno o bloqueado: el juego sigue funcionando */
+      }
+    },
+    borrar(clave) {
+      try {
+        localStorage.removeItem(clave);
+      } catch (e) {}
+    },
+  };
+
+  /* ------------------------------------------------------------------------
+     Configuración global (editable desde Ajustes o con window.JUEGOS_CONFIG)
+     zonaHoraria: 'Europe/Madrid' (medianoche de España) o 'local'.
+     ------------------------------------------------------------------------ */
+  const CLAVE_CONFIG = 'juegos:config';
+  J.config = Object.assign(
+    // urlPublica: dirección donde está publicado el juego (p. ej. GitHub Pages).
+    // Se añade al texto compartido. Si se deja vacía y la página se abre desde
+    // una web pública, se usa la dirección de la propia página.
+    { zonaHoraria: 'Europe/Madrid', vibracion: true, sonido: true, urlPublica: '' },
+    global.JUEGOS_CONFIG || {},
+    J.almacen.leer(CLAVE_CONFIG, {})
+  );
+  J.guardarConfig = function (cambios) {
+    Object.assign(J.config, cambios);
+    J.almacen.guardar(CLAVE_CONFIG, {
+      zonaHoraria: J.config.zonaHoraria,
+      vibracion: J.config.vibracion,
+      sonido: J.config.sonido,
+    });
+  };
+
+  /* ------------------------------------------------------------------------
+     Fechas: el "día de juego" es una clave 'AAAA-MM-DD' en la zona elegida.
+     ------------------------------------------------------------------------ */
+  function partesFecha(fecha, zona) {
+    const opciones = {
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    };
+    if (zona && zona !== 'local') opciones.timeZone = zona;
+    let formato;
+    try {
+      formato = new Intl.DateTimeFormat('en-US', opciones);
+    } catch (e) {
+      delete opciones.timeZone; // zona no soportada: usamos la del dispositivo
+      formato = new Intl.DateTimeFormat('en-US', opciones);
+    }
+    const p = {};
+    formato.formatToParts(fecha).forEach((x) => (p[x.type] = x.value));
+    return { a: +p.year, m: +p.month, d: +p.day, h: +p.hour % 24, mi: +p.minute, s: +p.second };
+  }
+  const dos = (n) => String(n).padStart(2, '0');
+  const DIAS_CORTOS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+  const EPOCA = Date.UTC(2025, 0, 1); // día nº 1 de los retos
+
+  J.fecha = {
+    /** Clave del día actual según la zona configurada. */
+    hoy() {
+      const p = partesFecha(new Date(), J.config.zonaHoraria);
+      return `${p.a}-${dos(p.m)}-${dos(p.d)}`;
+    },
+    /** Suma (o resta) días a una clave. */
+    desplazar(clave, n) {
+      const [a, m, d] = clave.split('-').map(Number);
+      return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
+    },
+    /** Número de reto (1, 2, 3…) para mostrar y compartir. */
+    numero(clave) {
+      const [a, m, d] = clave.split('-').map(Number);
+      return Math.round((Date.UTC(a, m - 1, d) - EPOCA) / 864e5) + 1;
+    },
+    /** Milisegundos hasta la próxima medianoche en la zona configurada. */
+    msHastaManana() {
+      const p = partesFecha(new Date(), J.config.zonaHoraria);
+      return Math.max(0, (86400 - (p.h * 3600 + p.mi * 60 + p.s)) * 1000 - new Date().getMilliseconds());
+    },
+    formatoCuenta(ms) {
+      const t = Math.ceil(ms / 1000);
+      return `${dos(Math.floor(t / 3600))}:${dos(Math.floor((t % 3600) / 60))}:${dos(t % 60)}`;
+    },
+    legible(clave) {
+      const [a, m, d] = clave.split('-').map(Number);
+      return new Date(Date.UTC(a, m - 1, d)).toLocaleDateString('es-ES', {
+        timeZone: 'UTC', day: 'numeric', month: 'long',
+      });
+    },
+    inicialDia(clave) {
+      const [a, m, d] = clave.split('-').map(Number);
+      return DIAS_CORTOS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()];
+    },
+  };
+
+  /* ------------------------------------------------------------------------
+     Azar determinista (mismo reto para todos el mismo día, sin servidor)
+     ------------------------------------------------------------------------ */
+  J.azar = {
+    hash(texto) {
+      let h = 2166136261 >>> 0; // FNV-1a
+      for (let i = 0; i < texto.length; i++) {
+        h ^= texto.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return h;
+    },
+    /** Generador mulberry32: devuelve una función () => [0,1). */
+    generador(semilla) {
+      let a = semilla >>> 0;
+      return function () {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    },
+    barajar(lista, rnd = Math.random) {
+      const a = lista.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    },
+    /**
+     * Elemento del día: baraja la lista con una semilla fija (`sal`) y avanza
+     * un puesto por día. No se repite hasta recorrer la lista entera.
+     */
+    delDia(lista, claveDia, sal) {
+      const orden = J.azar.barajar(lista, J.azar.generador(J.azar.hash(sal)));
+      const n = J.fecha.numero(claveDia);
+      return orden[((n % orden.length) + orden.length) % orden.length];
+    },
+  };
+
+  /* ------------------------------------------------------------------------
+     Iconos SVG (sin fuentes externas)
+     ------------------------------------------------------------------------ */
+  const svg = (d) =>
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  J.iconos = {
+    inicio: svg('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'),
+    ayuda: svg('<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/>'),
+    estadisticas: svg('<path d="M5 20V11"/><path d="M12 20V4"/><path d="M19 20v-6"/>'),
+    ajustes: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+    cerrar: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+    compartir: svg('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>'),
+    borrar: svg('<path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-5 6M12 9l5 6"/>'),
+  };
+
+  /* ------------------------------------------------------------------------
+     Interfaz: avisos, ventanas, vibración, confeti, cuenta atrás, sonido
+     ------------------------------------------------------------------------ */
+  let modalesActivos = false;
+  J.ui = {
+    /** Aviso breve en la parte superior. */
+    toast(mensaje, duracion = 1800) {
+      let c = document.querySelector('.toasts');
+      if (!c) {
+        c = document.createElement('div');
+        c.className = 'toasts';
+        c.setAttribute('role', 'status');
+        c.setAttribute('aria-live', 'polite');
+        document.body.appendChild(c);
+      }
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = mensaje;
+      c.prepend(t);
+      setTimeout(() => {
+        t.classList.add('saliendo');
+        setTimeout(() => t.remove(), 300);
+      }, duracion);
+    },
+
+    /** Cabecera estándar de un juego. */
+    barra(nombre, inicio) {
+      return `<header class="barra">
+        <a class="icono-btn" href="${inicio}" aria-label="Volver al inicio">${J.iconos.inicio}</a>
+        <button class="icono-btn" data-accion="ayuda" aria-label="Cómo jugar">${J.iconos.ayuda}</button>
+        <h1 class="logo">${nombre}</h1>
+        <button class="icono-btn" data-accion="stats" aria-label="Estadísticas">${J.iconos.estadisticas}</button>
+        <button class="icono-btn" data-accion="ajustes" aria-label="Ajustes">${J.iconos.ajustes}</button>
+      </header>`;
+    },
+
+    /** HTML de una ventana modal. */
+    modal(id, titulo, cuerpo) {
+      return `<div class="modal" id="${id}" hidden role="dialog" aria-modal="true" aria-labelledby="${id}-t">
+        <div class="modal-caja" tabindex="-1">
+          <button class="icono-btn modal-cerrar" data-cerrar aria-label="Cerrar">${J.iconos.cerrar}</button>
+          <h2 id="${id}-t">${titulo}</h2>
+          <div class="modal-cuerpo">${cuerpo}</div>
+        </div>
+      </div>`;
+    },
+    abrir(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      J.ui.activarModales();
+      m.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('abierto')));
+      const caja = m.querySelector('.modal-caja');
+      if (caja) caja.scrollTop = 0;
+      // El foco va a la caja (accesible con lector de pantalla, sin anillo visual)
+      if (caja) caja.focus({ preventScroll: true });
+    },
+    cerrar(idOElemento) {
+      const m = typeof idOElemento === 'string' ? document.getElementById(idOElemento) : idOElemento;
+      if (!m) return;
+      m.classList.remove('abierto');
+      setTimeout(() => {
+        if (!m.classList.contains('abierto')) m.hidden = true;
+      }, 260);
+      if (document.activeElement && m.contains(document.activeElement)) document.activeElement.blur();
+    },
+    hayModalAbierto() {
+      return !!document.querySelector('.modal.abierto');
+    },
+    activarModales() {
+      if (modalesActivos) return;
+      modalesActivos = true;
+      document.addEventListener('click', (e) => {
+        const c = e.target.closest('[data-cerrar]');
+        if (c) return J.ui.cerrar(c.closest('.modal'));
+        if (e.target.classList && e.target.classList.contains('modal')) J.ui.cerrar(e.target);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const m = document.querySelector('.modal.abierto');
+          if (m) J.ui.cerrar(m);
+        }
+      });
+    },
+
+    /** Contenido del modal de ajustes (compartido). */
+    htmlAjustes() {
+      return `
+        <div class="ajuste">
+          <div><b>Cambio de día</b><p class="suave">Cuándo aparece el nuevo reto diario.</p></div>
+          <select id="aj-zona" aria-label="Cambio de día">
+            <option value="Europe/Madrid">Medianoche en España</option>
+            <option value="local">Medianoche en mi dispositivo</option>
+          </select>
+        </div>
+        <label class="ajuste">
+          <div><b>Vibración</b><p class="suave">Respuesta táctil en el móvil.</p></div>
+          <input type="checkbox" class="interruptor" id="aj-vibracion">
+        </label>
+        <label class="ajuste">
+          <div><b>Sonido</b><p class="suave">Efectos sonoros (donde los haya).</p></div>
+          <input type="checkbox" class="interruptor" id="aj-sonido">
+        </label>
+        <p class="suave centro" style="margin-top:14px">Tus datos se guardan solo en este dispositivo.</p>`;
+    },
+    conectarAjustes(alCambiarZona) {
+      const zona = document.getElementById('aj-zona');
+      const vib = document.getElementById('aj-vibracion');
+      const son = document.getElementById('aj-sonido');
+      zona.value = J.config.zonaHoraria === 'local' ? 'local' : 'Europe/Madrid';
+      vib.checked = !!J.config.vibracion;
+      son.checked = !!J.config.sonido;
+      zona.addEventListener('change', () => {
+        J.guardarConfig({ zonaHoraria: zona.value });
+        if (alCambiarZona) alCambiarZona();
+      });
+      vib.addEventListener('change', () => {
+        J.guardarConfig({ vibracion: vib.checked });
+        J.ui.vibrar(20);
+      });
+      son.addEventListener('change', () => J.guardarConfig({ sonido: son.checked }));
+    },
+
+    vibrar(patron) {
+      if (!J.config.vibracion || !navigator.vibrate) return;
+      try {
+        navigator.vibrate(patron);
+      } catch (e) {}
+    },
+
+    /** Lluvia de confeti en un <canvas> temporal. */
+    confeti() {
+      if (global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const lienzo = document.createElement('canvas');
+      lienzo.className = 'confeti';
+      document.body.appendChild(lienzo);
+      const ctx = lienzo.getContext('2d');
+      const dpr = global.devicePixelRatio || 1;
+      const W = innerWidth, H = innerHeight;
+      lienzo.width = W * dpr;
+      lienzo.height = H * dpr;
+      ctx.scale(dpr, dpr);
+      const colores = ['#8b5cf6', '#ec4899', '#2fb36b', '#e2b23a', '#3b82f6', '#f97316'];
+      const piezas = Array.from({ length: 170 }, (_, i) => ({
+        x: W / 2 + (Math.random() - 0.5) * W * 0.4,
+        y: H * 0.38,
+        vx: (Math.random() - 0.5) * 15,
+        vy: -Math.random() * 15 - 5,
+        r: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.35,
+        w: 6 + Math.random() * 6,
+        h: 9 + Math.random() * 8,
+        c: colores[i % colores.length],
+      }));
+      const DURACION = 3200;
+      const t0 = performance.now();
+      let previo = t0;
+      function paso(t) {
+        const dt = Math.min(32, t - previo) / 16.67;
+        previo = t;
+        const edad = t - t0;
+        ctx.clearRect(0, 0, W, H);
+        ctx.globalAlpha = edad > DURACION - 700 ? Math.max(0, (DURACION - edad) / 700) : 1;
+        for (const p of piezas) {
+          p.vy += 0.38 * dt;
+          p.vx *= 0.985;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.r += p.vr * dt;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.r);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)));
+          ctx.restore();
+        }
+        if (edad < DURACION) requestAnimationFrame(paso);
+        else lienzo.remove();
+      }
+      requestAnimationFrame(paso);
+    },
+
+    /** Mantiene un reloj "HH:MM:SS" hasta medianoche dentro de `el`. */
+    cuentaAtras(el, alTerminar) {
+      if (!el) return;
+      clearInterval(el._intervalo);
+      const tic = () => {
+        if (!el.isConnected) return clearInterval(el._intervalo);
+        const ms = J.fecha.msHastaManana();
+        el.textContent = J.fecha.formatoCuenta(ms);
+        if (ms <= 1000) {
+          clearInterval(el._intervalo);
+          if (alTerminar) setTimeout(alTerminar, 1200);
+        }
+      };
+      tic();
+      el._intervalo = setInterval(tic, 1000);
+    },
+  };
+
+  /* ------------------------------------------------------------------------
+     Sonido con Web Audio (gratis, sin archivos de audio)
+     ------------------------------------------------------------------------ */
+  let contextoAudio = null;
+  J.audio = {
+    nota(frecuencia, duracion = 0.45, retraso = 0, volumen = 0.18) {
+      if (!J.config.sonido) return;
+      try {
+        contextoAudio = contextoAudio || new (global.AudioContext || global.webkitAudioContext)();
+        if (contextoAudio.state === 'suspended') contextoAudio.resume();
+        const t = contextoAudio.currentTime + retraso;
+        const osc = contextoAudio.createOscillator();
+        const gan = contextoAudio.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = frecuencia;
+        gan.gain.setValueAtTime(0.0001, t);
+        gan.gain.exponentialRampToValueAtTime(volumen, t + 0.02);
+        gan.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
+        osc.connect(gan).connect(contextoAudio.destination);
+        osc.start(t);
+        osc.stop(t + duracion + 0.05);
+      } catch (e) {}
+    },
+    arpegio(frecuencias, paso = 0.12) {
+      frecuencias.forEach((f, i) => J.audio.nota(f, 1.2, i * paso, 0.14));
+    },
+  };
+})(window);

@@ -1,0 +1,179 @@
+/* ==========================================================================
+   LETRO — estilos específicos
+   ========================================================================== */
+.letro-zona {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  container-type: size; /* el tablero se calcula según el hueco real disponible */
+}
+/* El tablero se adapta al hueco disponible manteniendo su proporción */
+.letro-tablero {
+  --n: 5;
+  --m: 6;
+  width: min(340px, 92vw, calc((100dvh - 350px) * var(--n) / var(--m)));
+  width: min(340px, 100cqw, calc((100cqh - 4px) * var(--n) / var(--m)));
+  min-width: 150px;
+  display: grid;
+  grid-template-rows: repeat(var(--m), 1fr);
+  gap: 6px;
+  container-type: inline-size;
+}
+.letro-fila {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 6px;
+}
+
+/* ---------- Casillas ---------- */
+.casilla {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 2rem;
+  font-size: 11cqw;
+  text-transform: uppercase;
+  border: 2px solid var(--borde);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  user-select: none;
+  transition: border-color 0.15s;
+}
+.casilla[data-estado='llena'] { border-color: #7076b3; background: rgba(255, 255, 255, 0.05); }
+.casilla[data-estado='verde'],
+.casilla[data-estado='amarillo'],
+.casilla[data-estado='gris'] { color: #fff; border-color: transparent; }
+.casilla[data-estado='verde'] { background: var(--verde); box-shadow: 0 4px 14px rgba(47, 179, 107, 0.35); }
+.casilla[data-estado='amarillo'] { background: var(--amarillo); box-shadow: 0 4px 14px rgba(224, 176, 58, 0.3); }
+.casilla[data-estado='gris'] { background: var(--gris); }
+
+.casilla.pop { animation: pop 0.12s ease-out; }
+.casilla.girar { animation: girar 0.5s ease-in-out; }
+.letro-fila.sacudir { animation: sacudir 0.45s; }
+.letro-fila.baile .casilla { animation: baile 0.7s ease calc(var(--i, 0) * 100ms); }
+
+@keyframes pop { 50% { transform: scale(1.13); } }
+@keyframes girar {
+  0% { transform: rotateX(0); }
+  50% { transform: rotateX(-90deg); }
+  100% { transform: rotateX(0); }
+}
+@keyframes sacudir {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-7px); }
+  40%, 60% { transform: translateX(7px); }
+}
+@keyframes baile {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-34%); }
+  60% { transform: translateY(6%); }
+  80% { transform: translateY(-6%); }
+}
+
+/* Ejemplos de la ayuda y palabra del resultado */
+.ejemplo { display: flex; gap: 5px; justify-content: center; margin: 8px 0 4px; }
+.casilla.mini { width: 40px; font-size: 1.3rem; border-radius: 8px; }
+.ejemplo.revelada .casilla { animation: aparecer 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both calc(var(--i, 0) * 90ms); }
+@keyframes aparecer { from { transform: scale(0.3) rotate(-10deg); opacity: 0; } }
+
+/* ---------- Teclado ---------- */
+.letro-teclado {
+  padding: 4px 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fila-teclado { display: flex; gap: 5px; justify-content: center; }
+.tecla {
+  flex: 1;
+  max-width: 46px;
+  height: 56px;
+  border-radius: 9px;
+  background: #4a4f80;
+  font-weight: 800;
+  font-size: 1.05rem;
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+  transition: background 0.3s, transform 0.08s, opacity 0.3s;
+}
+.tecla:hover { filter: brightness(1.12); }
+.tecla:active { transform: scale(0.93); }
+.tecla.ancha { flex: 1.6; max-width: 74px; font-size: 0.72rem; letter-spacing: 0.04em; }
+.tecla svg { width: 24px; height: 24px; }
+.tecla[data-estado='verde'] { background: var(--verde); }
+.tecla[data-estado='amarillo'] { background: var(--amarillo); }
+.tecla[data-estado='gris'] { background: #262944; color: #7b80aa; }
+
+.enlace { color: var(--texto); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-height: 640px) {
+  .tecla { height: 48px; }
+  .concepto { padding: 8px 12px; }
+  .concepto-txt { font-size: 0.88rem; }
+}
+
+/* ---------- Concepto y pistas ---------- */
+.concepto {
+  width: min(520px, calc(100% - 24px));
+  margin: 8px auto 0;
+  padding: 10px 14px 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(236, 72, 153, 0.1));
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  animation: entraConcepto 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes entraConcepto { from { opacity: 0; transform: translateY(-6px); } }
+.concepto-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.concepto-tit { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #c4b5fd; }
+.concepto-txt { margin-top: 4px; font-size: 0.95rem; line-height: 1.4; font-style: italic; text-wrap: balance; }
+
+.btn-pista {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  transition: transform 0.12s, background 0.2s, opacity 0.2s;
+}
+.btn-pista:active { transform: scale(0.94); }
+.btn-pista.lista {
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  color: #1b1206;
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.4);
+  animation: brillaPista 2.4s ease-in-out infinite;
+}
+.btn-pista.bloqueada { background: var(--superficie-2); color: var(--texto-suave); border: 1px solid var(--borde); }
+.btn-pista.agotada { background: transparent; color: var(--texto-suave); opacity: 0.7; cursor: default; }
+.btn-pista.sacudir { animation: sacudir 0.45s; }
+@keyframes brillaPista {
+  0%, 100% { box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35); }
+  50% { box-shadow: 0 4px 22px rgba(249, 115, 22, 0.75); }
+}
+
+.pistas-reveladas { list-style: none; margin-top: 6px; display: grid; gap: 4px; }
+.pistas-reveladas li {
+  display: flex; gap: 8px; align-items: flex-start;
+  font-size: 0.85rem; line-height: 1.3;
+  padding: 5px 9px; border-radius: 10px;
+  background: rgba(13, 14, 28, 0.45);
+}
+.pistas-reveladas li.nueva { animation: revelaPista 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+@keyframes revelaPista { from { opacity: 0; transform: scale(0.92) translateY(-4px); filter: blur(4px); } }
+.letra-pista {
+  display: inline-grid; place-items: center;
+  min-width: 1.6em; padding: 0 4px; border-radius: 6px;
+  background: #f59e0b; color: #1b1206; font-style: normal;
+}
+.tecla.tecla-pista { box-shadow: inset 0 0 0 2px #f59e0b; }
+.concepto-final {
+  font-style: italic; color: #c4b5fd; font-size: 0.9rem !important;
+  margin: -6px 0 12px; text-wrap: balance;
+}

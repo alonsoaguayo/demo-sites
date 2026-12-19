@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0d0e1c">
+  <meta name="description" content="LETRO Coral: la palabra musical del día para coristas.">
+  <title>LETRO Coral · La palabra musical del día</title>
+  <meta name="claude:search" content="Variante musical del juego de adivinar palabras de 5 letras: términos de canto y coro como tenor, canto o notas. Seis intentos, pistas de colores, rachas y resultado compartible.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ec4899'/><text x='50' y='72' font-size='64' font-family='Arial' font-weight='900' text-anchor='middle' fill='white'>L</text></svg>">
+  <link rel="stylesheet" href="../comun/base.css">
+  <link rel="stylesheet" href="../letro/letro.css">
+</head>
+<body>
+  <div class="app" id="app"></div>
+
+  <script src="../comun/nucleo.js"></script>
+  <script src="../comun/racha.js"></script>
+  <script src="../comun/compartir.js"></script>
+  <script src="../letro/palabras.js"></script>
+  <script src="../letro/pistas.js"></script>
+  <script src="../letro/letro.js"></script>
+  <script>
+    /*
+      LETRO Coral — misma mecánica que LETRO con vocabulario musical.
+      Su racha y estadísticas son independientes (prefijo 'letro-coral').
+      Para usar el vocabulario de tu coro (obras, compositores de 5 letras…)
+      sustituye la lista `palabras`.
+    */
+    Juegos.iniciarLetro({
+      nombre: 'CORAL',
+      prefijo: 'letro-coral',
+      sal: 'letro-coral-v1',
+      palabras: window.LETRO_PALABRAS_CORAL,
+      ejemplos: ['CANTO', 'TENOR', 'NOTAS'],
+      pistas: window.LETRO_PISTAS,
+      inicio: '../index.html',
+      rutaPublica: 'coros/letro-coral.html',
+    });
+  </script>
+</body>
+</html>
