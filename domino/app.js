@@ -638,7 +638,7 @@ function ajustesHTML() {
    ${tg('capicua', 'Capicúa vale 25', 'Puntos extra por capicúa.')}
   </div>
   <h3 class="sec">Cuenta</h3><div class="card stack-gap">
-   <div><span class="lbl">Usuario</span><div><b>${esc(P.name)}</b></div>${isLegacy(P) ? '<div class="small muted">Cuenta antigua (entra con enlace por correo). <button class="btn sec" data-act="tonew" style="margin-top:8px">Pasar a correo + PIN</button></div>' : `<div class="small muted">Entras con ${esc(P.mail || 'tu correo')} y tu PIN de 4 números.</div>`}</div>
+   <div><span class="lbl">Tu nombre</span><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><b style="font-size:20px">${esc(P.name)}</b><button class="btn sec" data-act="rename">Cambiar mi nombre</button></div>${isLegacy(P) ? '<div class="small muted">Cuenta antigua (entra con enlace por correo). <button class="btn sec" data-act="tonew" style="margin-top:8px">Pasar a correo + PIN</button></div>' : `<div class="small muted">Entras con ${esc(P.mail || 'tu correo')} y tu PIN de 4 números.</div>`}</div>
    <div class="setrow"><div><b>Sincronización</b><div class="small muted">${esc(syncText())}</div></div></div>
    ${installBtn()}
    <button class="btn ghost" data-act="logout">Cerrar sesión / Cambiar de cuenta</button>
@@ -1170,6 +1170,23 @@ function endMatch() {
   sh.querySelector('[data-again]').onclick = () => { sh.remove(); G = null; career !== undefined ? startCareer() : startFree(); };
 }
 function unlock() { checkAch(); }
+function renameSheet() {
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<form style="display:grid;gap:12px" id="rnf"><h2>Cambiar mi nombre</h2>
+    <p class="lead" style="font-size:17px">Es el nombre del saludo y de la clasificación. Tu correo, tu PIN y tu progreso no cambian.</p>
+    <input id="rnv" maxlength="30" autocapitalize="words" value="${esc(P.name)}">
+    <p id="rne" class="small" style="color:#ff8a80"></p>
+    <button class="btn" type="submit">Guardar</button><button class="btn ghost" type="button" data-no>Cancelar</button></form>`;
+  document.body.appendChild(sh);
+  const i = sh.querySelector('#rnv'); i.focus(); i.select();
+  sh.querySelector('[data-no]').onclick = () => sh.remove();
+  sh.querySelector('#rnf').onsubmit = e => {
+    e.preventDefault();
+    const v = i.value.trim().replace(/\s+/g, ' ');
+    if (v.length < 2) { sh.querySelector('#rne').textContent = 'Escribe tu nombre.'; return; }
+    P.name = v.slice(0, 30); Sync.save(P); sh.remove(); render(); toast(`Listo: ahora te llamas ${P.name}.`, 'good', 3000);
+  };
+}
 function confirmSheet(title, text, okLabel, onOk) {
   const sh = document.createElement('div'); sh.className = 'sheet';
   sh.innerHTML = `<div><h2>${esc(title)}</h2><p class="lead">${esc(text)}</p><div class="stack-gap"><button class="btn red" data-ok>${esc(okLabel)}</button><button class="btn ghost" data-no>Cancelar</button></div></div>`;
@@ -1363,6 +1380,7 @@ document.addEventListener('click', e => {
   if (a === 'quick') { $('#lmail').value = b.dataset.mail; LOGIN.mail = b.dataset.mail; $('#lpin').focus(); }
   else if (a === 'tab') { screen = b.dataset.tab; render(); scrollTo(0, 0); }
   else if (a === 'ui') setUi(b.dataset.v);
+  else if (a === 'rename') renameSheet();
   else if (a === 'set') { const k = b.dataset.k; P.settings[k] = +b.dataset.v; Sync.save(P); render(); }
   else if (a === 'toggle') { const k = b.dataset.k; P.settings[k] = !P.settings[k]; if (k === 'music' && P.settings.music) { P.settings.mute = false; audio(); } applyVolume(); Sync.save(P); render(); }
   else if (a === 'logout') { if (G) saveCurrent(); P = null; G = null; LS.set('dpro_last', null); LOGIN = { mode: 'start', name: '', mail: '' }; Sync.signOut(); render(); }
