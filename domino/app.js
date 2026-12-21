@@ -463,10 +463,15 @@ function homeHTML() {
     <button class="btn" data-act="free" style="width:100%">Empezar partida libre</button>
   </div>`;
 }
-function phasesHTML() {
-  return `<div class="phases">${STAGES.map((st, i) => {
+function phasesHTML(intro) {
+  return `${intro ? `<div class="card lead" style="font-size:17px">Para subir de fase debes <b>ganar partidas</b> en el modo Certificación (botón grande de <b>Jugar</b>) contra los rivales del nivel de esa fase. Al llegar al número de victorias pedido, se abre la fase siguiente. Las derrotas no restan.</div>` : ''}
+  <div class="phases">${STAGES.map((st, i) => {
     const state = i < P.stage.cur ? 'done' : i === P.stage.cur ? 'cur' : 'lock';
-    return `<div class="ph ${state}"><span class="dot">${i < P.stage.cur ? '✓' : i + 1}</span><div><b>${st.n}</b> · ${esc(LEVELS[st.lvl].n)}<div class="small muted">${state === 'done' ? 'Completada' : state === 'cur' ? `${P.stage.wins[i]} de ${st.need} victorias` : `Requiere ${st.need} victorias`}</div></div></div>`;
+    const w = i < P.stage.cur ? st.need : i === P.stage.cur ? P.stage.wins[i] : 0;
+    return `<div class="ph ${state}"><span class="dot">${i < P.stage.cur ? '✓' : i + 1}</span><div style="flex:1"><b>${esc(st.n)}</b>
+      <div class="small">Requisito: ganar <b>${st.need} partidas</b> contra rivales ${esc(LEVELS[st.lvl].n)}.</div>
+      <div class="bar" style="margin:6px 0 2px"><i data-w="${Math.round(w / st.need * 100)}" style="width:0"></i></div>
+      <div class="small muted">${state === 'done' ? 'Completada' : state === 'cur' ? `Progreso: ${w} de ${st.need} victorias` : 'Bloqueada hasta completar la fase anterior'}</div></div></div>`;
   }).join('')}</div>`;
 }
 function achTier(a) { const v = a.f(P.stats); let k = -1; a.t.forEach((x, i) => { if (v >= x) k = i; }); return { v, k }; }
@@ -484,16 +489,21 @@ function progresoHTML() {
   const acc = q ? Math.round((s.maestras + s.buenas) / q * 100) : 0;
   const items = [['Partidas', s.games], ['Victorias', s.games ? `${s.wins} (${Math.round(s.wins / s.games * 100)}%)` : '0'], ['Manos ganadas', `${s.handsWon} de ${s.hands}`], ['Precisión', q ? acc + '%' : '—']];
   return `<button class="card rating" data-act="rating"><span class="lbl">Puntuación</span><b class="lil" style="font-size:34px">${esc(ratingText())}</b><span class="small muted">${s.games < RATED_AFTER ? `Partidas para clasificar: ${s.games} de ${RATED_AFTER}. ` : ''}Toca para saber qué significa.</span></button>
-   <h3 class="sec">Certificación</h3>${phasesHTML()}
+   <h3 class="sec">Certificación</h3>${phasesHTML(true)}
    <h3 class="sec">Medallas</h3><div class="row"><div class="row"><span class="badge">${P.medals.oro}</span>Oro</div><div class="row"><span class="badge silver">${P.medals.plata}</span>Plata</div><div class="row"><span class="badge bronze">${P.medals.bronce}</span>Bronce</div></div>
+   <div class="small muted" style="margin-top:8px;font-size:15px">Se ganan al vencer una partida. Oro: el rival termina con menos del 40% de la meta. Plata: menos del 70%. Bronce: cualquier otra victoria.</div>
    <h3 class="sec">Estadísticas</h3><div class="stats">${items.map(([k, v]) => `<div class="card stat"><span class="lbl">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
    <h3 class="sec">Calidad de tus jugadas</h3>
    <div class="card stack-gap">${[['maestra', s.maestras], ['buena', s.buenas], ['dudosa', s.dudosas], ['error', s.errores]].map(([k, v]) => `<div class="meter"><span class="q-${k}">${Q_LABEL[k]}</span><div class="bar"><i data-w="${q ? Math.round(v / q * 100) : 0}" style="width:0"></i></div><span>${v}</span></div>`).join('')}</div>
+   <h3 class="sec">Rangos</h3>
+   <div class="card small" style="font-size:16px">Tu rango sube con la experiencia (XP). Ganas XP así: victoria 100 × nivel del rival, derrota 20 × nivel, mano ganada 10, jugada óptima 5, lección completada 20.</div>
+   <div class="ranks">${RANKS.map(([x, n], i) => `<div class="${P.xp >= x ? 'got' : ''} ${rankOf(P.xp).n === i + 1 ? 'cur' : ''}"><span>${i + 1}. ${esc(n)}</span><span>${x} XP</span></div>`).join('')}</div>
    <h3 class="sec">Logros</h3>
+   <div class="card small" style="font-size:16px">Cada logro tiene 4 grados. Al llegar a la cifra indicada recibes el grado: Bronce, Plata, Oro y Platino.</div>
    <div class="stack-gap">${ACHT.map(a => {
      const { v, k } = achTier(a), next = a.t[k + 1];
      const pct = next ? Math.min(100, Math.round(v / next * 100)) : 100;
-     return `<div class="ach"><span class="badge ${k < 0 ? 'off' : TIER_CLS[k]}">${k < 0 ? '—' : TIERS[k][0]}</span><div style="flex:1"><b>${esc(a.n)}</b>${k >= 0 ? ` · ${TIERS[k]}` : ''}<div class="small muted">${esc(a.d)}</div><div class="bar" style="margin:6px 0 2px"><i data-w="${pct}" style="width:0"></i></div><div class="small">${next ? `${v} de ${next} para ${TIERS[k + 1]}` : 'Grado máximo alcanzado'}</div></div></div>`;
+     return `<div class="ach"><span class="badge ${k < 0 ? 'off' : TIER_CLS[k]}">${k < 0 ? '—' : TIERS[k][0]}</span><div style="flex:1"><b>${esc(a.n)}</b>${k >= 0 ? ` · ${TIERS[k]}` : ''}<div class="small muted">${esc(a.d)}</div><div class="tiers">${a.t.map((x, i) => `<span class="${i <= k ? 'got' : ''}">${TIERS[i]}: ${x}</span>`).join('')}</div><div class="bar" style="margin:6px 0 2px"><i data-w="${pct}" style="width:0"></i></div><div class="small">Tu progreso: <b>${v}</b>${next ? ` · faltan ${next - v} para ${TIERS[k + 1]}` : ' · grado máximo alcanzado'}</div></div></div>`;
    }).join('')}</div>
    <button class="big" data-act="tab" data-tab="historial" style="margin-top:16px"><b>Historial de partidas</b><span>Repeticiones con la calificación de cada jugada</span></button>`;
 }
