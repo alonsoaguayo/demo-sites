@@ -717,7 +717,8 @@ async function loop() {
 async function doMove(mv) {
   const st = G.st, p = st.turn;
   if (G.moving) return;
-  G.moving = true;
+  G.moving = true; G.pause = true; // nadie aparece con turno mientras se resuelve la jugada
+  const hEl = $('#hand'); if (hEl) hEl.classList.remove('myturn');
   if (p === 0 && mv && G.analysis && G.analysisFor === st.moves.length && P.settings.coach) gradeMove(mv);
   // origen de la ficha: el asiento del jugador o la ficha en tu mano
   let from = null;
@@ -833,10 +834,13 @@ function drawSeats() {
   for (const p of [1, 2, 3]) {
     const el = document.querySelector(`.seat[data-p="${p}"]`); if (!el) continue;
     const n = st.hands[p].length, rival = p % 2 === 1;
-    const on = st.turn === p && !st.over && !G.pause;
+    const on = st.turn === p && !st.over && !G.pause && !G.hold;
+    const key = `${on}|${n}`;
+    if (el.dataset.k === key) continue; // sin cambios: no se redibuja (así el latido no se reinicia)
+    el.dataset.k = key;
     el.classList.toggle('turn', on);
     const bub = el.querySelector('.bubble');
-    el.innerHTML = `<span class="av ${rival ? 'rival' : ''}">${p === 2 ? 'C' : p === 1 ? 'R1' : 'R2'}</span><span class="nm">${esc(G.names[p])}</span>${on ? '<span class="turntag">Turno</span>' : ''}<span class="backs">${'<i></i>'.repeat(n)}</span>`;
+    el.innerHTML = `<span class="av ${rival ? 'rival' : ''}">${p === 2 ? 'C' : p === 1 ? 'R1' : 'R2'}</span><span class="nm">${esc(G.names[p])}</span>${on ? '<span class="turntag">LE TOCA</span>' : ''}<span class="backs">${'<i></i>'.repeat(n)}</span>`;
     if (bub) el.appendChild(bub);
   }
 }
@@ -898,7 +902,7 @@ function coachSheet(c) {
 function setMsg(t) { const m = $('#turnline'); if (m) m.textContent = t; const l = $('#lastline'); if (l) l.textContent = G?.lastMsg || ''; }
 function drawCtrl() {
   const st = G.st;
-  const hand = $('#hand'); if (hand) hand.classList.toggle('myturn', st.turn === 0 && !st.over && !G.pause);
+  const hand = $('#hand'); if (hand) hand.classList.toggle('myturn', st.turn === 0 && !st.over && !G.pause && !G.hold);
   const q0 = document.querySelector('.qbtn'); if (q0) q0.disabled = true;
   const pb0 = $('#passbtn'); if (pb0) pb0.style.display = 'none';
   if (st.over || G.pause) return setMsg('');
