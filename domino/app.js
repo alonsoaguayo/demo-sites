@@ -461,7 +461,23 @@ function homeHTML() {
     <div><div class="lbl">Nivel de tu compañero</div>${chips('partner', LEVELS.map((l, i) => [i, l.s]))}</div>
     <div><div class="lbl">Partida a</div>${chips('target', [[100, '100 puntos'], [150, '150 puntos'], [200, '200 puntos']])}</div>
     <button class="btn" data-act="free" style="width:100%">Empezar partida libre</button>
-  </div>`;
+  </div>
+  <button class="btn ghost" data-act="quit" style="width:100%;margin-top:18px">Salir de la app</button>`;
+}
+function quitApp() {
+  if (G) saveCurrent();
+  Sync.save(P, true);
+  try { window.close(); } catch (e) {}
+  // Si el teléfono no deja cerrar la app desde dentro, explicamos cómo hacerlo
+  setTimeout(() => {
+    const sh = document.createElement('div'); sh.className = 'sheet';
+    sh.innerHTML = `<div style="text-align:center"><h2>Todo guardado</h2>
+      <p class="lead">Ya puedes salir con tranquilidad: ${P.current ? 'tu progreso y la partida en curso quedan guardados' : 'tu progreso queda guardado'}.</p>
+      <p class="lead">Para salir, pulsa el botón de <b>inicio</b> del teléfono (el círculo o la raya de abajo del todo), o desliza el dedo hacia arriba desde el borde inferior de la pantalla. En el ordenador, cierra la ventana o la pestaña.</p>
+      <button class="btn" data-ok style="width:100%">Entendido</button></div>`;
+    document.body.appendChild(sh);
+    sh.querySelector('[data-ok]').onclick = () => sh.remove();
+  }, 300);
 }
 function phasesHTML(intro) {
   return `${intro ? `<div class="card lead" style="font-size:17px">Para subir de fase debes <b>ganar partidas</b> en el modo Certificación (botón grande de <b>Jugar</b>) contra los rivales del nivel de esa fase. Al llegar al número de victorias pedido, se abre la fase siguiente. Las derrotas no restan.</div>` : ''}
@@ -1044,9 +1060,12 @@ function showHandEnd(st, r, m) {
     sh.innerHTML = `<div><h2>${r.team === 0 ? 'Mano ganada' : r.team === null ? 'Mano empatada' : 'Mano perdida'}</h2><p>${esc(who)}</p>
       <div class="reveal">${[0, 1, 2, 3].map(p => `<div class="r"><b style="width:90px">${esc(G.names[p])}</b>${st.hands[p].map(t => tileSVG(t[0], t[1], true)).join('') || '<span class="muted small">sin fichas</span>'}<span class="muted small">${E.sumHand(st.hands[p])} pts</span></div>`).join('')}</div>
       <div class="row" style="margin:14px 0"><span class="pill">Nosotros ${m.score[0]}</span><span class="pill">Ellos ${m.score[1]}</span><span class="pill">Meta ${G.target}</span></div>
-      <button class="btn" data-next>${done ? 'Ver resultado final' : 'Siguiente mano'}</button></div>`;
+      <div class="stack-gap"><button class="btn" data-next style="width:100%">${done ? 'Ver resultado final' : 'Siguiente mano'}</button>
+      ${done ? '' : '<button class="btn ghost" data-out style="width:100%">Salir al menú (la partida se guarda)</button>'}</div></div>`;
     document.body.appendChild(sh);
     sh.querySelector('[data-next]').onclick = () => { sh.remove(); done ? endMatch() : startHand(); };
+    const out = sh.querySelector('[data-out]');
+    if (out) out.onclick = () => { sh.remove(); saveCurrent(); G = null; screen = 'home'; render(); toast('Partida guardada. Puedes seguirla con «Continuar».', 'info', 3000); };
     const s0 = $('#s0'), s1 = $('#s1'); if (s0) s0.textContent = m.score[0]; if (s1) s1.textContent = m.score[1];
   }, 1500);
 }
@@ -1086,7 +1105,7 @@ function endMatch() {
     <div class="card" style="margin:14px 0;text-align:left;display:grid;gap:6px"><div class="row" style="justify-content:space-between"><span>XP ganada</span><b class="lil" style="font-size:22px;color:var(--gold)" id="xpc">+0</b></div>
     <div class="row" style="justify-content:space-between"><span>Puntuación</span><b>${s.games < RATED_AFTER ? `Sin clasificar (${s.games} de ${RATED_AFTER})` : (s.games === RATED_AFTER ? Math.round(P.elo) : `${Math.round(oldElo)} → ${Math.round(P.elo)}`)}</b></div>
     <div class="row" style="justify-content:space-between"><span>Rango</span><b>${esc(rk.name)} (${rk.n} de ${RANKS.length})</b></div></div>
-    <div class="row" style="justify-content:center"><button class="btn" data-again>Jugar otra</button><button class="btn ghost" data-menu>Menú</button></div></div>`;
+    <div class="row" style="justify-content:center"><button class="btn" data-again>Jugar otra</button><button class="btn ghost" data-menu>Salir al menú</button></div></div>`;
   document.body.appendChild(sh);
   let c = 0; const step = Math.max(1, Math.round(xp / 40));
   const iv = setInterval(() => { c = Math.min(xp, c + step); const el = $('#xpc'); if (el) el.textContent = '+' + c; if (c >= xp) clearInterval(iv); }, 30);
@@ -1261,6 +1280,7 @@ document.addEventListener('click', e => {
   else if (a === 'lfinish') { P.lessons = P.lessons || {}; P.lessons[LV.i] = Date.now(); P.xp += 20; Sync.save(P); toast('Lección completada · +20 XP', 'good'); screen = 'aprender'; render(); }
   else if (a === 'career') startCareer();
   else if (a === 'free') startFree();
+  else if (a === 'quit') quitApp();
   else if (a === 'resume') resumeMatch();
   else if (a === 'abandon') { confirmSheet('¿Abandonar la partida?', 'Se cuenta como partida perdida y podrás empezar otra.', 'Abandonar', () => abandonMatch()); }
   else if (a === 'gmenu') { gameMenu(); }
