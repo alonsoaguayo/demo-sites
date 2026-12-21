@@ -203,7 +203,7 @@ function newProfile(name, email) {
     stats: { games: 0, wins: 0, hands: 0, handsWon: 0, capicuas: 0, tranquesWon: 0, dominos: 0, hints: 0, streak: 0, bestStreak: 0, maestras: 0, buenas: 0, dudosas: 0, errores: 0, points: 0 },
     stage: { cur: 0, wins: [0, 0, 0, 0, 0] }, medals: { oro: 0, plata: 0, bronce: 0 }, ach: {},
     daily: { last: null, streak: 0, best: 0 }, lessons: {},
-    settings: { target: 100, rival: 0, partner: 1, speed: 0, coach: true, colors: true, sound: true, music: false, vol: 0.7, mute: false, voice: true, hl: 'auto', capicua: true },
+    settings: { target: 100, rival: 0, partner: 1, speed: 0, coach: true, colors: true, sound: true, music: false, vol: 0.7, mute: false, voice: true, hl: 'auto', intro: true, capicua: true },
     history: [], current: null
   };
 }
@@ -561,6 +561,7 @@ function ajustesHTML() {
   <h3 class="sec">Juego</h3><div class="card stack-gap">
    <div><b>Velocidad de los rivales</b><div class="seg" style="margin-top:8px">${[['Lenta', 0], ['Normal', 1], ['Rápida', 2]].map(([n, v]) => `<button data-act="set" data-k="speed" data-v="${v}" class="${s.speed === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
    <div><b>Resaltar fichas que puedes jugar</b><div class="small muted">Automático: solo contra rivales de Nivel 1 y 2.</div><div class="seg" style="margin-top:8px">${[['Automático', 'auto'], ['Siempre', 'on'], ['Nunca', 'off']].map(([n, v]) => `<button data-act="seth" data-v="${v}" class="${(s.hl || 'auto') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+   ${tg('intro', 'Explicar quién sale', 'Aviso al empezar cada mano, solo en Nivel 1 y 2 o en tus primeras 10 partidas.')}
    ${tg('coach', 'Entrenador', 'Califica cada jugada tuya y te dice si había una mejor.')}
    ${tg('colors', 'Puntos de colores', 'Cada número con su color.')}
    ${tg('capicua', 'Capicúa vale 25', 'Puntos extra por capicúa.')}
@@ -647,8 +648,33 @@ function startHand() {
   G.quality = {}; G.analysis = null; G.analysisFor = -1; G.sel = null; G.lastDrop = -1;
   saveCurrent();
   screen = 'game'; render();
-  setTimeout(() => banner('Mano ' + m.handNo), 50);
-  setTimeout(loop, 1600);
+  const teach = P.settings.intro !== false && (G.lvlR <= 1 || P.stats.games < 10);
+  if (teach) { G.hold = true; setTimeout(() => handIntro(), 300); }
+  else { setTimeout(() => banner('Mano ' + m.handNo), 50); setTimeout(loop, 1600); }
+}
+// Explicación breve de quién sale y por qué (solo para principiantes)
+function handIntro() {
+  if (!G) return;
+  const st = G.st, s0 = st.starter, first = st.must66;
+  const NM = ['tú', 'el Rival 1', 'tu compañero', 'el Rival 2'], NO = ['tú', 'Rival 1', 'tu compañero', 'Rival 2'];
+  const who = NM[s0];
+  const text = first
+    ? `Mano ${G.match.handNo}. En la primera mano sale quien tiene el doble seis. ${s0 === 0 ? 'Lo tienes tú. Tócalo para empezar.' : `Lo tiene ${who}.`}`
+    : `Mano ${G.match.handNo}. La salida rota hacia la derecha en cada mano. Esta vez sale ${who}, con la ficha que quiera.`;
+  const seq = [0, 1, 2, 3].map(k => NO[(s0 + k) % 4]);
+  const order = `Se juega hacia la derecha, en este orden: ${seq.slice(0, 3).join(', ')} y ${seq[3]}.`;
+  const seat = (i, x, y, n, c) => `<g><circle cx="${x}" cy="${y}" r="26" fill="${i === s0 ? '#f5b72a' : c}" stroke="${i === s0 ? '#fff' : 'none'}" stroke-width="3"/><text x="${x}" y="${y + 50}" text-anchor="middle" fill="${i === s0 ? '#f5b72a' : '#fff'}" font-size="18" font-weight="800">${n}</text></g>`;
+  const svg = `<svg viewBox="0 0 320 300" style="max-height:230px;width:100%"><defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b9cfc2"/></marker></defs><rect x="80" y="70" width="160" height="140" rx="16" fill="#13784f" stroke="#5a2e17" stroke-width="8"/>
+    <path d="M200 228 Q255 215 262 160" fill="none" stroke="#b9cfc2" stroke-width="3" marker-end="url(#ar)"/><path d="M262 95 Q255 50 200 38" fill="none" stroke="#b9cfc2" stroke-width="3" marker-end="url(#ar)"/><path d="M120 38 Q65 50 58 95" fill="none" stroke="#b9cfc2" stroke-width="3" marker-end="url(#ar)"/><path d="M58 160 Q65 215 120 228" fill="none" stroke="#b9cfc2" stroke-width="3" marker-end="url(#ar)"/>
+    ${seat(0, 160, 245, 'Tú', '#1d6e4c')}${seat(2, 160, 30, 'Compañero', '#1d6e4c')}${seat(1, 285, 125, 'Rival 1', '#7a2b25')}${seat(3, 35, 125, 'Rival 2', '#7a2b25')}</svg>`;
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<div><h2>Mano ${G.match.handNo}: ¿quién sale?</h2>${svg}<p class="lead">${esc(text)}</p><p class="lead">${esc(order)}</p>
+    <div class="stack-gap"><button class="btn" data-ok style="width:100%">OK</button><button class="btn ghost" data-off>No volver a mostrar</button></div></div>`;
+  document.body.appendChild(sh);
+  speak(text + ' ' + order);
+  const go = () => { if (window.speechSynthesis) speechSynthesis.cancel(); sh.remove(); if (G) { G.hold = false; loop(); } };
+  sh.querySelector('[data-ok]').onclick = go;
+  sh.querySelector('[data-off]').onclick = () => { P.settings.intro = false; Sync.save(P); go(); };
 }
 function saveCurrent() {
   if (!G) { P.current = null; Sync.save(P); return; }
