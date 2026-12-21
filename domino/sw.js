@@ -1,7 +1,7 @@
 /* Service worker de Dominó Pro: permite instalar la app y jugar sin conexión.
    Páginas: primero la red (para recibir actualizaciones), si no hay conexión la copia guardada.
    Resto: copia guardada al instante y se actualiza en segundo plano. */
-const VERSION = '202612211655';
+const VERSION = '202612211751';
 const CACHE = `domino-${VERSION}`;
 const PRECARGA = ['./', './index.html', './engine.js', './app.js', './config.js', './manifest.webmanifest',
   './iconos/icono-192.png', './iconos/icono-512.png', './iconos/icono-maskable-512.png', './iconos/apple-touch-icon.png', './iconos/favicon-64.png'];

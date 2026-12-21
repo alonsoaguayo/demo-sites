@@ -8,55 +8,78 @@ const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + St
 
 // ---------------- Datos del juego ----------------
 const LEVELS = [
-  { n: 'Principiante', elo: 800 }, { n: 'Intermedio', elo: 1100 }, { n: 'Avanzado', elo: 1400 },
-  { n: 'Experto', elo: 1700 }, { n: 'Maestro', elo: 2000 }
+  { n: 'Nivel 1 · Inicial', s: 'Nivel 1', elo: 800 }, { n: 'Nivel 2 · Básico', s: 'Nivel 2', elo: 1100 },
+  { n: 'Nivel 3 · Intermedio', s: 'Nivel 3', elo: 1400 }, { n: 'Nivel 4 · Avanzado', s: 'Nivel 4', elo: 1700 },
+  { n: 'Nivel 5 · Experto', s: 'Nivel 5', elo: 2000 }
 ];
+// Programa de certificación: una fase por nivel de rivales
 const STAGES = [
-  { n: 'El barrio', lvl: 0, need: 2, rivals: ['Don Chucho', 'Doña Mari'], partner: 'Tito', desc: 'Partidas de esquina contra los vecinos. Aprende a contar y a salir bien.' },
-  { n: 'El club', lvl: 1, need: 3, rivals: ['Primo Rafa', 'Prima Lupe'], partner: 'Tito', desc: 'Los primos tiran pesado. Castígalos con tus dobles a tiempo.' },
-  { n: 'Torneo regional', lvl: 2, need: 3, rivals: ['El Tiburón', 'La Barracuda'], partner: 'Carmen', desc: 'Rivales que leen los pases. Juega para tu compañera.' },
-  { n: 'Campeonato nacional', lvl: 3, need: 3, rivals: ['El Profesor', 'La Doctora'], partner: 'Carmen', desc: 'Cuentan cada ficha. Necesitas tranques calculados.' },
-  { n: 'Mundial del Caribe', lvl: 4, need: 4, rivals: ['El Maestro', 'La Leyenda'], partner: 'Don Beto', desc: 'Los mejores del mundo. Solo un profesional sale campeón.' }
+  { n: 'Fase 1 · Formación', lvl: 0, need: 2 }, { n: 'Fase 2 · Clasificatorio', lvl: 1, need: 3 }, { n: 'Fase 3 · Torneo regional', lvl: 2, need: 3 },
+  { n: 'Fase 4 · Campeonato nacional', lvl: 3, need: 3 }, { n: 'Fase 5 · Campeonato mundial', lvl: 4, need: 4 }
 ];
-const RANKS = [[0, 'Aprendiz'], [300, 'Novato'], [900, 'Aficionado'], [2000, 'Jugador de barrio'], [4000, 'Capitán de mesa'], [7000, 'Estratega'], [11000, 'Maestro'], [16000, 'Gran Maestro'], [23000, 'Campeón'], [32000, 'Leyenda']];
-const ACH = [
-  ['primera', 'Primera victoria', 'Gana tu primera partida.', 'V'],
-  ['domino', '¡Dominó!', 'Pega tu última ficha y gana una mano.', 'D'],
-  ['capicua', 'Capicúa', 'Gana con una ficha que entraba por los dos lados.', 'C'],
-  ['tranque', 'Tranquero', 'Gana una mano trancada.', 'T'],
-  ['zapato', 'Zapatero', 'Gana una partida sin que los rivales anoten.', 'Z'],
-  ['remontada', 'Remontada', 'Gana una partida que ibas perdiendo por 50 o más.', 'R'],
-  ['racha3', 'En racha', 'Gana 3 partidas seguidas.', '3'],
-  ['racha7', 'Imparable', 'Gana 7 partidas seguidas.', '7'],
-  ['maestra1', 'Ojo de maestro', 'Haz tu primera jugada maestra.', 'M'],
-  ['maestra50', 'Cerebro de dominó', 'Acumula 50 jugadas maestras.', '50'],
-  ['estudioso', 'Estudioso', 'Consulta al asistente 10 veces.', '?'],
-  ['solo', 'Sin ayuda', 'Gana una partida nivel Experto o Maestro sin usar el asistente.', 'S'],
-  ['manos100', 'Veterano', 'Juega 100 manos.', 'C'],
-  ['diario3', 'Constancia', 'Juega 3 días seguidos.', 'D3'],
-  ['diario7', 'Disciplina', 'Juega 7 días seguidos.', 'D7'],
-  ['etapa0', 'Rey del barrio', 'Completa la etapa El barrio.', '1'],
-  ['etapa1', 'Dueño del club', 'Completa la etapa El club.', '2'],
-  ['etapa2', 'Campeón regional', 'Completa el Torneo regional.', '3'],
-  ['etapa3', 'Campeón nacional', 'Completa el Campeonato nacional.', '4'],
-  ['etapa4', 'Campeón mundial', 'Gana el Mundial del Caribe.', '5'],
-  ['oro5', 'Cofre de oro', 'Gana 5 medallas de oro.', 'O']
+const SEAT_NAMES = ['Tú', 'Rival 1', 'Compañero', 'Rival 2'];
+const RANKS = [[0, 'Principiante I'], [300, 'Principiante II'], [900, 'Intermedio I'], [2000, 'Intermedio II'], [4000, 'Intermedio III'], [7000, 'Avanzado I'], [11000, 'Avanzado II'], [16000, 'Avanzado III'], [23000, 'Experto'], [32000, 'Maestro']];
+const TIERS = ['Bronce', 'Plata', 'Oro', 'Platino'];
+const TIER_CLS = ['bronze', 'silver', '', 'plat'];
+const ACHT = [
+  { id: 'cert', n: 'Certificación', d: 'Fases del programa completadas', f: () => P.stage.cur, t: [1, 3, 4, 5] },
+  { id: 'wins', n: 'Victorias', d: 'Partidas ganadas', f: s => s.wins, t: [1, 10, 50, 200] },
+  { id: 'opt', n: 'Jugadas óptimas', d: 'Jugadas que coinciden con la mejor opción calculada', f: s => s.maestras, t: [1, 25, 100, 500] },
+  { id: 'solo', n: 'Sin asistencia', d: 'Victorias en Nivel 4 o 5 sin usar el asistente', f: s => s.soloWins || 0, t: [1, 5, 20, 50] },
+  { id: 'gold', n: 'Medallas de oro', d: 'Victorias con el rival por debajo del 40% de la meta', f: () => P.medals.oro, t: [1, 5, 20, 50] },
+  { id: 'str', n: 'Racha de victorias', d: 'Mejor serie de partidas ganadas seguidas', f: s => s.bestStreak, t: [3, 5, 10, 20] },
+  { id: 'dom', n: 'Dominós', d: 'Manos que cerraste tú', f: s => s.dominos, t: [1, 10, 50, 200] },
+  { id: 'tra', n: 'Tranques ganados', d: 'Manos cerradas ganadas por menor puntuación', f: s => s.tranquesWon, t: [1, 5, 20, 50] },
+  { id: 'cap', n: 'Capicúas', d: 'Manos cerradas con capicúa', f: s => s.capicuas, t: [1, 5, 20, 50] },
+  { id: 'hands', n: 'Manos jugadas', d: 'Experiencia acumulada', f: s => s.hands, t: [10, 100, 500, 2000] },
+  { id: 'day', n: 'Constancia', d: 'Récord de días seguidos jugando', f: () => P.daily.best || P.daily.streak, t: [3, 7, 30, 100] }
 ];
+const Q_LABEL = { maestra: 'Óptima', buena: 'Correcta', dudosa: 'Imprecisa', error: 'Error' };
+const BOT_BOARD = [['IA · Nivel 5', 2000], ['IA · Nivel 4', 1700], ['IA · Nivel 3', 1400], ['IA · Nivel 2', 1100], ['IA · Nivel 1', 800]];
+
+// ---------------- Lecciones visuales ----------------
+// b: tablero {c: ficha central, r: fichas hacia la derecha, l: hacia la izquierda}; h: fichas en la mano
 const LESSONS = [
-  ['Las reglas del dominó por parejas', `<p>Se juega con 28 fichas (doble seis), 4 jugadores y 7 fichas cada uno. Tu compañero se sienta enfrente; los rivales a tus lados. Se juega hacia la derecha.</p><p>La primera mano la abre quien tenga el <b>doble seis</b>. Después, la salida rota. Si no llevas ficha para ningún extremo, <b>pasas</b>.</p><p>Gana la mano quien se queda sin fichas (<b>dominó</b>): su equipo suma los puntos de todas las fichas que quedan en la mesa de los demás. Si nadie puede jugar es <b>tranque</b>: gana quien tenga menos puntos en la mano y su equipo se lleva todos los puntos. La <b>capicúa</b> (la última ficha entraba por ambos lados) vale 25 extra. Gana la partida el primer equipo en llegar a la meta (100 o 200).</p>`],
-  ['Cuenta las fichas: cada número sale 7 veces', `<p>Cada número aparece en 7 fichas. Si ves que ya salieron 5 fichas con el 4, solo quedan 2 en manos de alguien. Contar te dice qué números están <b>vivos</b> y cuáles están <b>muertos</b>.</p><p>Un profesional sabe en todo momento cuántas fichas de cada número faltan y quién podría tenerlas. Esta app te muestra el conteo en el asistente para que lo memorices.</p>`],
-  ['La salida: abre con tu palo fuerte', `<p>Cuando sales, elige el número del que tienes más fichas (tu <b>data</b> o palo fuerte). Así controlas ese número y tu compañero sabe qué te gusta.</p><p>Si tienes un doble de tu palo fuerte, salir con él es clásico: te quitas un doble y anuncias tu número.</p>`],
-  ['Juega para tu compañero', `<p>El dominó por parejas es un juego de equipo. Si tu compañero salió con el 5, <b>no le mates el 5</b>: deja ese número vivo para él. Si tu compañero pasó a un número, evita dejarle ese número en ambos extremos.</p><p>Cuando tu compañero va ganando la mano (tiene pocas fichas), juega para abrirle camino, no para lucirte.</p>`],
-  ['Los pases dan información', `<p>Cuando un rival pasa, te está diciendo qué números <b>no tiene</b>. Si el rival de tu derecha pasó al 3, ponle el 3 en la mesa cada vez que puedas: lo obligas a pasar otra vez.</p><p>Esto se llama <b>tapar</b> o castigar al rival. Es la técnica que más partidas gana entre aficionados.</p>`],
-  ['Los dobles: sácalos a tiempo', `<p>Un doble solo encaja en un número; si ese número muere, el doble se queda <b>ahorcado</b> en tu mano y vale muchos puntos en contra.</p><p>Regla práctica: si el número de tu doble ya salió 4 o más veces, juega el doble en cuanto puedas.</p>`],
-  ['Pesadas contra control', `<p>Soltar fichas pesadas (de muchos puntos) reduce lo que pierdes si el rival domina. Pero si sueltas todo lo pesado sin pensar, te quedas sin variedad y pasas.</p><p>El equilibrio: suelta peso cuando la mano está peligrosa; guarda variedad cuando tú o tu compañero pueden dominar.</p>`],
-  ['El tranque: cuándo forzarlo', `<p>Trancar es cerrar el juego para que nadie pueda jugar. Gana quien tenga menos puntos. Fuerza el tranque solo si sabes (por conteo) que tu equipo tiene menos puntos que los rivales.</p><p>Si tus fichas son pesadas, evita el tranque y busca seguir jugando.</p>`],
-  ['Leer el juego: piensa en las manos ajenas', `<p>Con los pases y las fichas jugadas puedes deducir qué tiene cada jugador. El asistente de esta app simula cientos de repartos posibles compatibles con lo que has visto y calcula qué jugada gana más veces. Así es como piensan los campeones: en probabilidades.</p>`],
-  ['Cerrar la mano y la capicúa', `<p>Cuando te queden dos fichas, piensa cuál dejas para el final. Si puedes dejar una que entre por ambos lados, harás capicúa y sumarás 25 extra.</p>`]
-];
-const BOT_BOARD = [
-  ['Maestro Cibernético', 2050, 'Bot'], ['La Leyenda', 1980, 'Bot'], ['El Profesor', 1720, 'Bot'], ['El Tiburón', 1430, 'Bot'],
-  ['Primo Rafa', 1120, 'Bot'], ['Doña Mari', 820, 'Bot']
+  { t: 'Reglas básicas', steps: [
+    { say: '28 fichas. 4 jugadores. 7 fichas cada uno.', h: [[6, 6], [5, 3], [4, 1], [2, 2], [6, 0], [3, 1], [5, 4]] },
+    { say: 'Tu compañero se sienta enfrente. Los rivales, a los lados.', table: true },
+    { say: 'Cada ficha debe coincidir con uno de los dos extremos de la mesa.', b: { c: [6, 6], r: [[6, 4]], l: [[2, 6]] }, ends: true },
+    { say: 'Si no tienes ficha para ningún extremo, pasas.', b: { c: [6, 6], r: [[6, 4]], l: [[2, 6]] }, h: [[5, 5], [3, 1], [0, 3]] }
+  ], quiz: { say: 'Los extremos son 4 y 2. ¿Cuál puedes jugar?', b: { c: [6, 6], r: [[6, 4]], l: [[2, 6]] }, opts: [[5, 5], [4, 1], [3, 3]], ans: 1, why: 'El 4-1 entra en el extremo 4.' } },
+  { t: 'Puntuación', steps: [
+    { say: 'Gana la mano quien se queda sin fichas: dominó.' , b: { c: [5, 5], r: [[5, 3], [3, 1]], l: [[2, 5]] } },
+    { say: 'Tu pareja suma los puntos de todas las fichas que quedan en las manos.', h: [[6, 4], [3, 2], [1, 0]], sum: true },
+    { say: 'Tranque: nadie puede jugar. Gana quien tiene menos puntos.', b: { c: [4, 4], r: [[4, 2], [2, 4]], l: [[4, 1], [1, 4]] } },
+    { say: 'Capicúa: la última ficha entra por los dos extremos. Vale 25 puntos más.', b: { c: [3, 3], r: [[3, 5]], l: [[1, 3]] }, ends: true }
+  ], quiz: { say: 'Los extremos son 5 y 1. Te queda una ficha. ¿Cuál hace capicúa?', b: { c: [3, 3], r: [[3, 5]], l: [[1, 3]] }, opts: [[5, 1], [5, 5], [1, 2]], ans: 0, why: 'El 5-1 entra por el 5 y por el 1.' } },
+  { t: 'Contar fichas', steps: [
+    { say: 'Cada número aparece en 7 fichas.', h: [[5, 0], [5, 1], [5, 2], [5, 3], [5, 4], [5, 5], [6, 5]] },
+    { say: 'En esta mesa ya salieron 4 fichas con el 5.', b: { c: [5, 5], r: [[5, 2], [2, 6]], l: [[3, 5], [1, 3], [5, 1]] }, mark: 5 },
+    { say: 'Quedan 3 fichas con el 5. Saber cuántas quedan te dice quién puede jugar.', b: { c: [5, 5], r: [[5, 2], [2, 6]], l: [[3, 5], [1, 3], [5, 1]] }, mark: 5 }
+  ], quiz: { say: '¿Cuántas fichas con el 6 quedan por salir?', b: { c: [6, 6], r: [[6, 2]], l: [[4, 6], [1, 4]] }, text: ['2', '4', '5'], ans: 1, why: 'Salieron 6-6, 6-2 y 4-6: 3 fichas. Quedan 4.' } },
+  { t: 'La salida', steps: [
+    { say: 'Al salir, elige el número del que tienes más fichas.', h: [[4, 4], [4, 1], [4, 6], [2, 3], [5, 0], [1, 1], [6, 2]], mark: 4 },
+    { say: 'Así controlas ese número durante la mano.', b: { c: [4, 4] } },
+    { say: 'Si tienes el doble de ese número, sal con él.', b: { c: [4, 4] } }
+  ], quiz: { say: 'Tu mano: tres fichas con el 4. ¿Con qué sales?', h: [[4, 4], [4, 1], [4, 6], [2, 3], [5, 0], [1, 1], [6, 2]], opts: [[4, 4], [2, 3], [6, 2]], ans: 0, why: 'El 4-4 anuncia tu número fuerte y te quita un doble.' } },
+  { t: 'Los pases dan información', steps: [
+    { say: 'Si un rival pasa, no tiene ningún número de los extremos.', b: { c: [3, 3], r: [[3, 1]], l: [] }, ends: true },
+    { say: 'Vuelve a poner esos números para que pase otra vez.', b: { c: [3, 3], r: [[3, 1], [1, 3]] }, ends: true }
+  ], quiz: { say: 'El Rival 1 pasó con extremos 3 y 3. Ahora son 3 y 5. ¿Qué juegas en el 5?', b: { c: [3, 3], r: [[3, 5]] }, opts: [[5, 3], [5, 1]], ans: 0, why: 'Con el 5-3 los extremos vuelven a ser 3 y 3: el Rival 1 pasa.' } },
+  { t: 'Los dobles', steps: [
+    { say: 'Un doble solo entra en un número.', h: [[2, 2]] },
+    { say: 'Si ese número se agota, el doble queda sin salida y suma en contra.', b: { c: [2, 6], r: [[6, 6]], l: [[1, 2], [1, 5], [5, 2]] }, mark: 2 },
+    { say: 'Juega los dobles pronto, sobre todo si su número ya salió mucho.', b: { c: [2, 6], r: [[6, 6]], l: [[1, 2], [2, 2]] } }
+  ], quiz: { say: 'Extremos 2 y 6. Ya salieron tres fichas con el 2. ¿Qué juegas?', b: { c: [2, 6], l: [[1, 2], [1, 5], [5, 2]] }, opts: [[2, 2], [6, 1]], ans: 0, why: 'Si esperas, el 2-2 se puede quedar sin salida.' } },
+  { t: 'Juego en pareja', steps: [
+    { say: 'Si tu compañero salió con un número, mantenlo en la mesa.', b: { c: [5, 5] }, ends: true },
+    { say: 'No dejes en los extremos los números a los que tu compañero ya pasó.', b: { c: [5, 5], r: [[5, 0]] }, ends: true }
+  ], quiz: { say: 'Tu compañero ya pasó a un 0. Extremos 5 y 5. ¿Qué juegas?', b: { c: [5, 5] }, opts: [[5, 0], [5, 4]], ans: 1, why: 'Con el 5-0 dejarías un 0, número que tu compañero no tiene.' } },
+  { t: 'El tranque', steps: [
+    { say: 'Trancar es cerrar la mesa para que nadie pueda jugar.', b: { c: [4, 4], r: [[4, 2], [2, 4]], l: [[4, 1], [1, 4]] } },
+    { say: 'Conviene solo si tu pareja tiene menos puntos que los rivales.', h: [[1, 0], [2, 0]], sum: true },
+    { say: 'Con fichas pesadas, evita el tranque.', h: [[6, 5], [6, 4]], sum: true }
+  ], quiz: { say: 'Te quedan 6-5 y 6-4. ¿Te conviene trancar?', h: [[6, 5], [6, 4]], text: ['Sí', 'No'], ans: 1, why: 'Tienes 21 puntos: probablemente pierdas el tranque.' } }
 ];
 
 // ---------------- Almacenamiento y sincronización ----------------
@@ -179,8 +202,8 @@ function newProfile(name, email) {
     name, email, created: Date.now(), updated: Date.now(), xp: 0, elo: 1000,
     stats: { games: 0, wins: 0, hands: 0, handsWon: 0, capicuas: 0, tranquesWon: 0, dominos: 0, hints: 0, streak: 0, bestStreak: 0, maestras: 0, buenas: 0, dudosas: 0, errores: 0, points: 0 },
     stage: { cur: 0, wins: [0, 0, 0, 0, 0] }, medals: { oro: 0, plata: 0, bronce: 0 }, ach: {},
-    daily: { last: null, streak: 0 },
-    settings: { target: 100, rival: 1, partner: 1, speed: 1, coach: true, colors: true, sound: true, capicua: true },
+    daily: { last: null, streak: 0, best: 0 }, lessons: {},
+    settings: { target: 100, rival: 0, partner: 1, speed: 0, coach: true, colors: true, sound: true, music: false, vol: 0.7, mute: false, capicua: true },
     history: [], current: null
   };
 }
@@ -196,30 +219,58 @@ let P = null;           // perfil activo
 let screen = 'home';
 let G = null;           // partida en curso
 
-// ---------------- Sonido ----------------
-let AC = null;
+// ---------------- Sonido: efectos, música de fondo y volumen ----------------
+let AC = null, MASTER = null, musicTimer = null;
+function audio() {
+  if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); MASTER = AC.createGain(); MASTER.connect(AC.destination); }
+  if (AC.state === 'suspended') AC.resume();
+  MASTER.gain.value = P ? (P.settings.mute ? 0 : (P.settings.vol ?? 0.7)) : 0.7;
+  return AC;
+}
+function applyVolume() { if (MASTER && P) MASTER.gain.value = P.settings.mute ? 0 : (P.settings.vol ?? 0.7); syncMusic(); }
 function snd(kind) {
-  if (!P?.settings.sound) return;
+  if (!P?.settings.sound || P.settings.mute) return;
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const t = AC.currentTime;
+    const A = audio(), t = A.currentTime;
     if (kind === 'clack') {
-      const b = AC.createBuffer(1, AC.sampleRate * 0.06, AC.sampleRate), d = b.getChannelData(0);
+      const b = A.createBuffer(1, A.sampleRate * 0.06, A.sampleRate), d = b.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4);
-      const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+      const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain();
       f.type = 'bandpass'; f.frequency.value = 2200; g.gain.value = 0.9;
-      s.buffer = b; s.connect(f); f.connect(g); g.connect(AC.destination); s.start(t);
+      s.buffer = b; s.connect(f); f.connect(g); g.connect(MASTER); s.start(t);
       return;
     }
-    const notes = { win: [523, 659, 784, 1047], good: [660, 880], bad: [300, 220], pass: [420, 360], ach: [784, 988, 1175, 1568] }[kind] || [440];
+    const notes = { win: [523, 659, 784, 1047], good: [660, 880], bad: [300, 220], pass: [420, 360], ach: [784, 988, 1175, 1568], turn: [880] }[kind] || [440];
     notes.forEach((fq, i) => {
-      const o = AC.createOscillator(), g = AC.createGain();
+      const o = A.createOscillator(), g = A.createGain();
       o.type = kind === 'bad' ? 'sawtooth' : 'triangle'; o.frequency.value = fq;
-      g.gain.setValueAtTime(0.0001, t + i * 0.09); g.gain.exponentialRampToValueAtTime(0.18, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.25);
-      o.connect(g); g.connect(AC.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.3);
+      const v = kind === 'turn' ? 0.08 : 0.16;
+      g.gain.setValueAtTime(0.0001, t + i * 0.09); g.gain.exponentialRampToValueAtTime(v, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.09 + 0.25);
+      o.connect(g); g.connect(MASTER); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.3);
     });
   } catch { }
 }
+// Música de fondo: acordes suaves y lentos
+const CHORDS = [[220, 277.2, 329.6], [196, 246.9, 293.7], [174.6, 220, 261.6], [196, 246.9, 329.6]];
+let chordI = 0;
+function musicChord() {
+  try {
+    const A = audio(), t = A.currentTime, ch = CHORDS[chordI++ % CHORDS.length];
+    ch.forEach(fq => {
+      const o = A.createOscillator(), g = A.createGain();
+      o.type = 'sine'; o.frequency.value = fq;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035, t + 1.5); g.gain.linearRampToValueAtTime(0.0001, t + 5.8);
+      o.connect(g); g.connect(MASTER); o.start(t); o.stop(t + 6);
+    });
+  } catch { }
+}
+function syncMusic() {
+  const on = P && P.settings.music && !P.settings.mute;
+  if (on && !musicTimer && AC) { musicChord(); musicTimer = setInterval(musicChord, 5000); }
+  if (!on && musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+}
+addEventListener('pointerdown', () => { if (P && (P.settings.music || P.settings.sound)) { audio(); syncMusic(); } }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden && musicTimer) { clearInterval(musicTimer); musicTimer = null; } else if (!document.hidden) syncMusic(); });
 
 // ---------------- Efectos ----------------
 function confetti(n = 140) {
@@ -308,7 +359,7 @@ function boardSVG(chain, opts = {}) {
   const U = 40;
   const el = opts.el;
   const ratio = el ? Math.max(.4, el.clientWidth / Math.max(1, el.clientHeight)) : 1.4;
-  const maxX = ratio > 1.5 ? 8 : ratio > 1 ? 6 : 4.2;
+  const maxX = opts.fixedMax || (ratio > 1.5 ? 8 : ratio > 1 ? 6 : 4.2);
   const L = layout(chain, maxX);
   if (!L.length) return `<svg viewBox="-200 -120 400 240"><text x="0" y="0" text-anchor="middle" fill="rgba(255,255,255,.35)" font-family="Lilita One" font-size="26">La mesa está lista</text></svg>`;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -319,7 +370,7 @@ function boardSVG(chain, opts = {}) {
   const minW = maxX * 2 * .9; if (vw < minW) { x0 -= (minW - vw) / 2; vw = minW; }
   if (vh < 3.5) { y0 -= (3.5 - vh) / 2; vh = 3.5; }
   const last = opts.last ?? chain.length - 1;
-  const body = L.map(t => tileG(t.x, t.y, t.w, t.h, t.a, t.b, U, (t.i === last ? 'last ' : '') + (t.i === opts.drop ? 'drop ' : '') + (t.i === opts.ghost ? 'ghost' : ''))).join('');
+  const body = L.map(t => tileG(t.x, t.y, t.w, t.h, t.a, t.b, U, (t.i === last ? 'last ' : '') + (t.i === opts.drop ? 'drop ' : '') + (t.i === opts.ghost ? 'ghost ' : '') + (t.i === opts.pending ? 'pending ' : '') + (opts.markV !== undefined && (t.a === opts.markV || t.b === opts.markV) ? 'mk' : ''))).join('');
   return `<svg viewBox="${((x0 - pad) * U).toFixed(0)} ${((y0 - pad) * U).toFixed(0)} ${(vw * U).toFixed(0)} ${(vh * U).toFixed(0)}" class="${P?.settings.colors ? 'cpip' : ''}" preserveAspectRatio="xMidYMid meet">${body}</svg>`;
 }
 
@@ -331,7 +382,8 @@ function render() {
   if (screen === 'replay' && RP) { app.className = 'felt'; app.innerHTML = replayHTML(); drawReplay(); return; }
   app.className = '';
   app.innerHTML = shellHTML();
-  if (screen === 'ranking') loadRanking();
+  if (screen === 'clasif') loadRanking();
+  const vol = $('#vol'); if (vol) vol.addEventListener('input', () => { P.settings.vol = vol.value / 100; if (P.settings.vol > 0) P.settings.mute = false; applyVolume(); Sync.save(P); });
   requestAnimationFrame(() => document.querySelectorAll('.bar i[data-w]').forEach(i => i.style.width = i.dataset.w + '%'));
 }
 
@@ -359,108 +411,212 @@ function heroTiles() {
     <g transform="rotate(-4 220 45)">${tileG(5.2, .1, 1, 2, 1, 4, 36)}</g></svg>`;
 }
 
-function rankOf(xp) { let r = RANKS[0], nx = null; for (let i = 0; i < RANKS.length; i++) { if (xp >= RANKS[i][0]) { r = RANKS[i]; nx = RANKS[i + 1] || null; } } return { name: r[1], min: r[0], next: nx }; }
+function rankOf(xp) { let r = RANKS[0], nx = null, i0 = 0; for (let i = 0; i < RANKS.length; i++) { if (xp >= RANKS[i][0]) { r = RANKS[i]; nx = RANKS[i + 1] || null; i0 = i; } } return { name: r[1], min: r[0], next: nx, n: i0 + 1 }; }
+const RATED_AFTER = 10;
+function ratingText() { return P.stats.games < RATED_AFTER ? 'Sin clasificar' : String(Math.round(P.elo)); }
+
+const ICONS = {
+  home: '<path d="M8 5v14l11-7z"/>',
+  progreso: '<path d="M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z"/>',
+  clasif: '<path d="M7 4h10v3a5 5 0 0 1-10 0zM5 5h2v2a2 2 0 0 1-2-2zm14 0h-2v2a2 2 0 0 0 2-2zM10 13h4v3h3v4H7v-4h3z"/>',
+  aprender: '<path d="M3 6l9-3 9 3-9 3zm3 3v5c0 2 3 4 6 4s6-2 6-4V9l-6 2z"/>',
+  ajustes: '<path d="M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm-1-6h2l.5 3 2 1 2.5-2 1.5 1.5-2 2.5 1 2 3 .5v2l-3 .5-1 2 2 2.5-1.5 1.5-2.5-2-2 1-.5 3h-2l-.5-3-2-1-2.5 2L4 18.5l2-2.5-1-2-3-.5v-2l3-.5 1-2-2-2.5L5.5 4 8 6l2-1z"/>'
+};
+const TABS = [['home', 'Jugar'], ['progreso', 'Progreso'], ['clasif', 'Clasificación'], ['aprender', 'Aprender'], ['ajustes', 'Ajustes']];
+const TAB_OF = { historial: 'progreso', leccion: 'aprender' };
 
 function shellHTML() {
   const rk = rankOf(P.xp);
   const prog = rk.next ? Math.round((P.xp - rk.min) / (rk.next[0] - rk.min) * 100) : 100;
-  const tabs = [['home', 'Jugar'], ['perfil', 'Mi carrera'], ['logros', 'Logros'], ['ranking', 'Ranking'], ['historial', 'Historial'], ['academia', 'Academia'], ['ajustes', 'Ajustes']];
-  return `<header class="hero felt">${decoSVG()}<div class="wrap in">
-      <div class="row" style="justify-content:space-between"><span class="pill" id="syncpill">${syncText()}</span><span class="pill">Racha: ${P.daily.streak} ${P.daily.streak === 1 ? 'día' : 'días'}</span></div>
-      <h1>¡Hola, ${esc(P.name)}!</h1>
-      <div class="row"><span class="badge">${esc(rk.name[0])}</span><div style="flex:1;min-width:200px"><div class="lil" style="font-size:22px">${esc(rk.name)} · ${Math.round(P.elo)} ELO</div>
-      <div class="bar" style="margin-top:6px"><i data-w="${prog}" style="width:0"></i></div>
-      <div class="small muted">${P.xp} XP${rk.next ? ` · faltan ${rk.next[0] - P.xp} para ${esc(rk.next[1])}` : ' · rango máximo'}</div></div></div>
+  const cur = TAB_OF[screen] || screen;
+  const body = ({ home: homeHTML, progreso: progresoHTML, clasif: clasifHTML, historial: histHTML, aprender: aprenderHTML, leccion: lessonHTML, ajustes: ajustesHTML }[screen] || homeHTML)();
+  return `<header class="head felt"><div class="wrap">
+      <div class="row" style="justify-content:space-between"><h2>Hola, ${esc(P.name)}</h2><button class="icon" data-act="mute" aria-label="${P.settings.mute ? 'Activar sonido' : 'Silenciar'}">${speakerSVG()}</button></div>
+      <button class="rankline" data-act="tab" data-tab="progreso"><span class="badge">${rk.n}</span><span style="flex:1;text-align:left"><b>${esc(rk.name)}</b> · Rango ${rk.n} de ${RANKS.length}<span class="bar" style="display:block;margin-top:6px"><i data-w="${prog}" style="width:0"></i></span></span></button>
+      <div class="small muted" id="syncpill" style="margin-top:6px">${esc(syncText())}</div>
     </div></header>
-    <nav class="nav">${tabs.map(([k, n]) => `<button data-act="tab" data-tab="${k}" class="${screen === k ? 'on' : ''}">${n}</button>`).join('')}</nav>
-    <main class="wrap">${({ home: homeHTML, perfil: perfilHTML, logros: logrosHTML, ranking: rankingHTML, historial: histHTML, academia: academiaHTML, ajustes: ajustesHTML }[screen] || homeHTML)()}</main>`;
+    <main class="wrap page">${body}</main>
+    <nav class="bnav">${TABS.map(([k, n]) => `<button data-act="tab" data-tab="${k}" class="${cur === k ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg><span>${n}</span></button>`).join('')}</nav>`;
 }
-function decoSVG() {
-  const t = [[8, 20, -20, 6, 1], [82, 14, 25, 3, 3], [90, 70, -8, 5, 5], [15, 78, 14, 2, 4], [60, 85, 40, 6, 0]];
-  return `<svg class="deco" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${t.map(([x, y, r, a, b]) => `<g opacity=".14" transform="translate(${x} ${y}) rotate(${r}) scale(.09)"><rect x="-20" y="-40" width="40" height="80" rx="6" fill="#fbf6e9"/></g>`).join('')}</svg>`;
+function speakerSVG() {
+  return P.settings.mute ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 9l5 6m0-6l-5 6" stroke="currentColor" stroke-width="2"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+}
+function phaseLine() {
+  if (P.stage.cur >= STAGES.length) return { title: 'Programa completado', sub: 'Revancha contra Nivel 5 · Experto' };
+  const st = STAGES[P.stage.cur];
+  return { title: st.n, sub: `Rivales ${LEVELS[st.lvl].n} · ${P.stage.wins[P.stage.cur]} de ${st.need} victorias` };
 }
 function homeHTML() {
-  const st = STAGES[Math.min(P.stage.cur, STAGES.length - 1)];
-  const done = P.stage.cur >= STAGES.length;
-  const s = P.settings;
-  return `${installBtn()}${P.current ? `<div class="card row" style="justify-content:space-between;margin-bottom:14px;border-color:var(--gold)"><div><b>Tienes una partida en curso</b><div class="small muted">${esc(P.current.title || '')} · ${P.current.match.score[0]} a ${P.current.match.score[1]}</div></div><button class="btn" data-act="resume">Continuar</button></div>` : ''}
-  <div class="modes">
-    <button class="mode" data-act="career"><span class="small muted">Modo carrera · Etapa ${Math.min(P.stage.cur + 1, 5)} de 5</span><b>${done ? 'Campeón mundial: revancha' : esc(st.n)}</b><span class="small">${esc(done ? 'Ya conquistaste el Mundial. Defiende tu título contra los maestros.' : st.desc)}</span><span class="small muted">Rivales: ${esc(st.rivals.join(' y '))} · Nivel ${LEVELS[st.lvl].n}${done ? '' : ` · Victorias ${P.stage.wins[P.stage.cur]}/${st.need}`}</span></button>
-    <button class="mode" data-act="free"><span class="small muted">Partida libre</span><b>Elige tu mesa</b><span class="small">Rivales ${LEVELS[s.rival].n}, compañero ${LEVELS[s.partner].n}, a ${s.target} puntos.</span><span class="small muted">Cámbialo abajo.</span></button>
-    <button class="mode" data-act="tab" data-tab="academia"><span class="small muted">Academia</span><b>Aprende como un pro</b><span class="small">${LESSONS.length} lecciones de estrategia, del conteo al tranque.</span></button>
-  </div>
-  <h3 style="margin:22px 0 8px">Camino al campeonato</h3>
-  ${roadHTML()}
-  <h3 style="margin:22px 0 8px">Configura la partida libre</h3>
-  <div class="card" style="display:grid;gap:12px">
-    <div><div class="small muted">Rivales</div><div class="seg">${LEVELS.map((l, i) => `<button data-act="set" data-k="rival" data-v="${i}" class="${s.rival === i ? 'on' : ''}">${l.n}</button>`).join('')}</div></div>
-    <div><div class="small muted">Tu compañero</div><div class="seg">${LEVELS.map((l, i) => `<button data-act="set" data-k="partner" data-v="${i}" class="${s.partner === i ? 'on' : ''}">${l.n}</button>`).join('')}</div></div>
-    <div><div class="small muted">Meta</div><div class="seg">${[100, 150, 200].map(v => `<button data-act="set" data-k="target" data-v="${v}" class="${s.target === v ? 'on' : ''}">${v} puntos${v === 200 ? ' (campeonato)' : ''}</button>`).join('')}</div></div>
+  const s = P.settings, ph = phaseLine();
+  const chips = (k, list) => `<div class="seg">${list.map(([v, n]) => `<button data-act="set" data-k="${k}" data-v="${v}" class="${s[k] === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  return `${installBtn()}${P.current ? `<div class="card stack-gap" style="border-color:var(--gold);margin-top:12px"><div><b>Partida en curso</b><div class="small muted">${esc(P.current.title || '')} · ${P.current.match.score[0]} a ${P.current.match.score[1]}</div></div><div class="row"><button class="btn" data-act="resume" style="flex:1">Continuar</button><button class="btn ghost" data-act="abandon" style="flex:1">Abandonar</button></div></div>` : ''}
+  <button class="big" data-act="career"><b>${esc(ph.title)}</b><span>${esc(ph.sub)}</span></button>
+  <button class="btn ghost" data-act="tab" data-tab="progreso" style="width:100%;margin-top:10px">Ver todas las fases</button>
+  <h3 class="sec">Partida libre</h3>
+  <div class="card stack-gap">
+    <div><div class="lbl">Nivel de los rivales</div>${chips('rival', LEVELS.map((l, i) => [i, l.s]))}<div class="small muted">${esc(LEVELS[s.rival].n)}</div></div>
+    <div><div class="lbl">Nivel de tu compañero</div>${chips('partner', LEVELS.map((l, i) => [i, l.s]))}</div>
+    <div><div class="lbl">Partida a</div>${chips('target', [[100, '100 puntos'], [150, '150 puntos'], [200, '200 puntos']])}</div>
+    <button class="btn" data-act="free" style="width:100%">Empezar partida libre</button>
   </div>`;
 }
-function roadHTML() {
-  return `<div class="road">${STAGES.map((st, i) => `${i ? '<span class="link"></span>' : ''}<div class="stop ${i < P.stage.cur ? 'done' : i === P.stage.cur ? 'cur' : ''}"><span class="dot">${i + 1}</span>${esc(st.n)}<span class="muted">${LEVELS[st.lvl].n}</span></div>`).join('')}</div>`;
+function phasesHTML() {
+  return `<div class="phases">${STAGES.map((st, i) => {
+    const state = i < P.stage.cur ? 'done' : i === P.stage.cur ? 'cur' : 'lock';
+    return `<div class="ph ${state}"><span class="dot">${i < P.stage.cur ? '✓' : i + 1}</span><div><b>${st.n}</b> · ${esc(LEVELS[st.lvl].n)}<div class="small muted">${state === 'done' ? 'Completada' : state === 'cur' ? `${P.stage.wins[i]} de ${st.need} victorias` : `Requiere ${st.need} victorias`}</div></div></div>`;
+  }).join('')}</div>`;
 }
-function perfilHTML() {
-  const s = P.stats;
-  const q = s.maestras + s.buenas + s.dudosas + s.errores;
+function achTier(a) { const v = a.f(P.stats); let k = -1; a.t.forEach((x, i) => { if (v >= x) k = i; }); return { v, k }; }
+function checkAch() {
+  for (const a of ACHT) {
+    const { k } = achTier(a);
+    for (let i = 0; i <= k; i++) {
+      const id = a.id + i;
+      if (!P.ach[id]) { P.ach[id] = Date.now(); queueToast(`Logro: ${a.n} · ${TIERS[i]}`, 'good', 3200); setTimeout(() => snd('ach'), 300); }
+    }
+  }
+}
+function progresoHTML() {
+  const s = P.stats, q = s.maestras + s.buenas + s.dudosas + s.errores;
   const acc = q ? Math.round((s.maestras + s.buenas) / q * 100) : 0;
-  const items = [['Partidas', s.games], ['Victorias', s.wins], ['% victorias', s.games ? Math.round(s.wins / s.games * 100) + '%' : '—'], ['Manos ganadas', s.handsWon + '/' + s.hands], ['Dominós', s.dominos], ['Capicúas', s.capicuas], ['Tranques ganados', s.tranquesWon], ['Mejor racha', s.bestStreak], ['Jugadas maestras', s.maestras], ['Precisión', q ? acc + '%' : '—'], ['Consultas al asistente', s.hints], ['Puntos anotados', s.points]];
-  return `<h2>Mi carrera</h2>${roadHTML()}
-   <div class="row" style="margin:12px 0"><div class="row"><span class="badge">${P.medals.oro}</span>Oro</div><div class="row"><span class="badge silver">${P.medals.plata}</span>Plata</div><div class="row"><span class="badge bronze">${P.medals.bronce}</span>Bronce</div></div>
-   <div class="grid">${items.map(([k, v]) => `<div class="card stat"><span class="small muted">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
-   <h3 style="margin:20px 0 8px">Calidad de tus jugadas</h3>
-   <div class="card" style="display:grid;gap:8px">${[['Maestras', s.maestras, 'q-maestra'], ['Buenas', s.buenas, 'q-buena'], ['Dudosas', s.dudosas, 'q-dudosa'], ['Errores', s.errores, 'q-error']].map(([k, v, c]) => `<div class="meter"><span class="${c}">${k}</span><div class="bar"><i data-w="${q ? Math.round(v / q * 100) : 0}" style="width:0"></i></div><span>${v}</span></div>`).join('')}
-   <p class="small muted">Con el modo entrenador activo, cada jugada tuya se compara con cientos de simulaciones. Tu meta: más del 85% de jugadas buenas o maestras.</p></div>`;
+  const items = [['Partidas', s.games], ['Victorias', s.games ? `${s.wins} (${Math.round(s.wins / s.games * 100)}%)` : '0'], ['Manos ganadas', `${s.handsWon} de ${s.hands}`], ['Precisión', q ? acc + '%' : '—']];
+  return `<button class="card rating" data-act="rating"><span class="lbl">Puntuación</span><b class="lil" style="font-size:34px">${esc(ratingText())}</b><span class="small muted">${s.games < RATED_AFTER ? `Partidas para clasificar: ${s.games} de ${RATED_AFTER}. ` : ''}Toca para saber qué significa.</span></button>
+   <h3 class="sec">Certificación</h3>${phasesHTML()}
+   <h3 class="sec">Medallas</h3><div class="row"><div class="row"><span class="badge">${P.medals.oro}</span>Oro</div><div class="row"><span class="badge silver">${P.medals.plata}</span>Plata</div><div class="row"><span class="badge bronze">${P.medals.bronce}</span>Bronce</div></div>
+   <h3 class="sec">Estadísticas</h3><div class="stats">${items.map(([k, v]) => `<div class="card stat"><span class="lbl">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
+   <h3 class="sec">Calidad de tus jugadas</h3>
+   <div class="card stack-gap">${[['maestra', s.maestras], ['buena', s.buenas], ['dudosa', s.dudosas], ['error', s.errores]].map(([k, v]) => `<div class="meter"><span class="q-${k}">${Q_LABEL[k]}</span><div class="bar"><i data-w="${q ? Math.round(v / q * 100) : 0}" style="width:0"></i></div><span>${v}</span></div>`).join('')}</div>
+   <h3 class="sec">Logros</h3>
+   <div class="stack-gap">${ACHT.map(a => {
+     const { v, k } = achTier(a), next = a.t[k + 1];
+     const pct = next ? Math.min(100, Math.round(v / next * 100)) : 100;
+     return `<div class="ach"><span class="badge ${k < 0 ? 'off' : TIER_CLS[k]}">${k < 0 ? '—' : TIERS[k][0]}</span><div style="flex:1"><b>${esc(a.n)}</b>${k >= 0 ? ` · ${TIERS[k]}` : ''}<div class="small muted">${esc(a.d)}</div><div class="bar" style="margin:6px 0 2px"><i data-w="${pct}" style="width:0"></i></div><div class="small">${next ? `${v} de ${next} para ${TIERS[k + 1]}` : 'Grado máximo alcanzado'}</div></div></div>`;
+   }).join('')}</div>
+   <button class="big" data-act="tab" data-tab="historial" style="margin-top:16px"><b>Historial de partidas</b><span>Repeticiones con la calificación de cada jugada</span></button>`;
 }
-function logrosHTML() {
-  const got = ACH.filter(a => P.ach[a[0]]).length;
-  return `<h2>Logros <span class="muted small">${got}/${ACH.length}</span></h2><div class="grid" style="margin-top:12px">${ACH.map(([id, n, d, l]) => `<div class="ach ${P.ach[id] ? '' : 'off'}"><span class="badge ${P.ach[id] ? '' : 'off'}">${esc(l)}</span><div><b>${esc(n)}</b><div class="small muted">${esc(d)}</div>${P.ach[id] ? `<div class="small" style="color:var(--gold)">Conseguido el ${new Date(P.ach[id]).toLocaleDateString('es')}</div>` : ''}</div></div>`).join('')}</div>`;
+function showRatingInfo() {
+  const me = Math.round(P.elo), rated = P.stats.games >= RATED_AFTER;
+  const pos = v => Math.max(0, Math.min(100, (v - 600) / (2200 - 600) * 100));
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<div><div class="row" style="justify-content:space-between"><h2>Puntuación</h2><button class="icon" data-x aria-label="Cerrar">×</button></div>
+    <p class="lead">Un número que mide tu nivel de juego.</p>
+    <div class="scale">${LEVELS.map(l => `<span class="mk" style="left:${pos(l.elo)}%"><i></i>${esc(l.s)}<br>${l.elo}</span>`).join('')}${rated ? `<span class="mk me" style="left:${pos(me)}%"><i></i>Tú<br>${me}</span>` : ''}</div>
+    <ul class="lead">
+      <li>Las primeras ${RATED_AFTER} partidas sirven para calcularla. Hasta entonces: <b>sin clasificar</b>.</li>
+      <li>Ganar <b>sube</b> la puntuación. Perder la <b>baja</b>.</li>
+      <li>Ganar a rivales de nivel alto sube más. Perder contra rivales de nivel bajo baja más.</li>
+      <li>Es el mismo sistema que se usa en el ajedrez de competición (sistema Elo).</li>
+    </ul>
+    <p class="small muted">${rated ? `Tu puntuación actual: ${me}.` : `Llevas ${P.stats.games} de ${RATED_AFTER} partidas.`}</p></div>`;
+  document.body.appendChild(sh);
+  sh.addEventListener('click', e => { if (e.target === sh || e.target.closest('[data-x]')) sh.remove(); });
 }
-function rankingHTML() { return `<h2>Ranking</h2><p class="small muted">Por ELO. Los bots de cada etapa están marcados como bot para que midas tu nivel.</p><div id="rk"><p class="muted">Cargando…</p></div>`; }
+function clasifHTML() { return `<h2>Clasificación</h2><p class="lead muted">Ordenada por puntuación. Las referencias de la IA muestran la puntuación de cada nivel.</p><div id="rk"><p class="muted">Cargando…</p></div>`; }
 async function loadRanking() {
   const real = await Sync.ranking();
   let rows = BOT_BOARD.map(([n, e]) => ({ name: n, elo: e, bot: true }));
-  if (real && real.length) rows = rows.concat(real.map(r => ({ name: String(r.name || 'Jugador'), elo: Number(r.elo) || 0, wins: r.wins, me: r.id === Sync.uid })));
-  if (!real || !real.some(r => r.id === Sync.uid)) rows.push({ name: P.name, elo: Math.round(P.elo), wins: P.stats.wins, me: true });
-  rows.sort((a, b) => b.elo - a.elo);
+  const add = r => rows.push(r);
+  if (real && real.length) real.forEach(r => add({ name: String(r.name || 'Jugador'), elo: Number(r.elo) || 0, games: Number(r.games) || 0, me: r.id === Sync.uid }));
+  if (!real || !real.some(r => r.id === Sync.uid)) add({ name: P.name, elo: Math.round(P.elo), games: P.stats.games, me: true });
+  const ranked = rows.filter(r => r.bot || r.games >= RATED_AFTER).sort((a, b) => b.elo - a.elo);
+  const unr = rows.filter(r => !r.bot && r.games < RATED_AFTER);
   const el = $('#rk'); if (!el) return;
-  el.innerHTML = rows.map((r, i) => `<div class="lb ${r.me ? 'me' : ''}"><span class="pos">${i + 1}</span><div><b>${esc(r.name)}</b>${r.bot ? ' <span class="pill small">bot</span>' : ''}${r.me ? ' <span class="pill small">tú</span>' : ''}${r.wins !== undefined ? `<div class="small muted">${esc(r.wins)} victorias</div>` : ''}</div><span class="lil" style="font-size:22px">${esc(Math.round(r.elo))}</span></div>`).join('') + (real ? '' : '<p class="small muted">El ranking con otros jugadores aparece cuando el juego está conectado a la nube.</p>');
+  el.innerHTML = ranked.map((r, i) => `<div class="lb ${r.me ? 'me' : ''} ${r.bot ? 'bot' : ''}"><span class="pos">${i + 1}</span><div><b>${esc(r.name)}</b>${r.me ? ' (tú)' : ''}${r.bot ? '<div class="small muted">Referencia</div>' : ''}</div><span class="lil" style="font-size:24px">${esc(Math.round(r.elo))}</span></div>`).join('')
+    + (unr.length ? `<h3 class="sec">Sin clasificar</h3>${unr.map(r => `<div class="lb ${r.me ? 'me' : ''}"><span class="pos">—</span><div><b>${esc(r.name)}</b>${r.me ? ' (tú)' : ''}<div class="small muted">${esc(r.games)} de ${RATED_AFTER} partidas</div></div><span></span></div>`).join('')}` : '');
 }
 function histHTML() {
-  if (!P.history.length) return `<h2>Historial</h2><p class="muted">Aún no hay partidas. Juega una y aquí podrás ver la repetición jugada a jugada.</p>`;
-  return `<h2>Historial</h2><p class="small muted">Toca una partida para ver la repetición con el análisis de tus jugadas.</p>${P.history.map((h, i) => `<button class="lb" style="width:100%;text-align:left" data-act="replay" data-i="${i}"><span class="pos" style="color:${h.won ? 'var(--gold)' : '#ff8a80'}">${h.won ? 'G' : 'P'}</span><div><b>${esc(h.title)}</b><div class="small muted">${new Date(h.date).toLocaleString('es')} · ${h.hands.length} manos${h.medal ? ' · medalla de ' + h.medal : ''}</div></div><span class="lil" style="font-size:20px">${h.score[0]}–${h.score[1]}</span></button>`).join('')}`;
+  const back = `<button class="btn ghost" data-act="tab" data-tab="progreso" style="margin-bottom:12px">← Progreso</button>`;
+  if (!P.history.length) return `${back}<h2>Historial</h2><p class="lead muted">Aún no hay partidas.</p>`;
+  return `${back}<h2>Historial</h2>${P.history.map((h, i) => `<button class="lb" style="width:100%;text-align:left" data-act="replay" data-i="${i}"><span class="pos" style="color:${h.won ? 'var(--gold)' : '#ff8a80'}">${h.won ? 'G' : 'P'}</span><div><b>${esc(h.title)}</b><div class="small muted">${new Date(h.date).toLocaleDateString('es')} · ${h.hands.length} manos</div></div><span class="lil" style="font-size:22px">${h.score[0]}–${h.score[1]}</span></button>`).join('')}`;
 }
-function academiaHTML() {
-  const s = P.stats, q = s.maestras + s.buenas + s.dudosas + s.errores;
-  let tip = 'Juega con el modo entrenador activo para que te diga qué mejorar.';
-  if (q > 20) {
-    const errRate = (s.dudosas + s.errores) / q;
-    tip = errRate > .3 ? 'Tienes muchas jugadas dudosas. Antes de jugar, mira qué números pasó el rival de tu derecha y repasa la lección "Los pases dan información".' :
-      errRate > .15 ? 'Vas bien. Para subir de nivel, cuenta las fichas de cada número (lección 2) y usa el asistente solo cuando dudes.' : 'Tu precisión es de profesional. Prueba el Mundial del Caribe sin usar el asistente.';
-  }
-  return `<h2>Academia</h2><div class="card" style="margin-top:12px;border-color:var(--gold)"><b>Tu consejo personalizado</b><p class="small" style="margin:.4em 0 0">${esc(tip)}</p></div>
-  ${LESSONS.map(([t, h], i) => `<details class="lesson"><summary>${i + 1}. ${t}</summary>${h}</details>`).join('')}`;
+function aprenderHTML() {
+  const done = P.lessons || {};
+  return `<h2>Aprender</h2><p class="lead muted">Lecciones cortas con ejemplos en la mesa y un ejercicio al final.</p>
+  <div class="stack-gap">${LESSONS.map((l, i) => `<button class="big lesson-b ${done[i] ? 'done' : ''}" data-act="lesson" data-i="${i}"><span class="num">${done[i] ? '✓' : i + 1}</span><span><b>${esc(l.t)}</b><span>${l.steps.length} pasos y 1 ejercicio${done[i] ? ' · completada' : ''}</span></span></button>`).join('')}</div>`;
 }
 function ajustesHTML() {
   const s = P.settings;
-  const tg = (k, n, d) => `<div class="row" style="justify-content:space-between"><div><b>${n}</b><div class="small muted">${d}</div></div><button class="btn ${s[k] ? '' : 'ghost'}" data-act="toggle" data-k="${k}">${s[k] ? 'Sí' : 'No'}</button></div>`;
-  return `<h2>Ajustes</h2><div class="card" style="display:grid;gap:16px;margin-top:12px">
-   ${tg('coach', 'Modo entrenador', 'Califica cada jugada tuya y te explica si había una mejor.')}
-   ${tg('colors', 'Puntos de colores', 'Cada número con su color: ayuda a contar más rápido.')}
-   ${tg('sound', 'Sonido', 'Golpe de ficha y fanfarrias.')}
-   ${tg('capicua', 'Capicúa vale 25', 'Regla caribeña: 25 puntos extra por capicúa.')}
-   <div><b>Velocidad de los rivales</b><div class="seg" style="margin-top:6px">${[['Lenta', 0], ['Normal', 1], ['Rápida', 2]].map(([n, v]) => `<button data-act="set" data-k="speed" data-v="${v}" class="${s.speed === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
-   <div class="small muted">Cuenta: ${esc(P.name)} · ${esc(P.email)}</div>
-   <div class="row" style="justify-content:space-between"><div><b>Sincronización</b><div class="small muted">${esc(syncText())}</div></div>${Sync.auth && Sync.needsLink(P.email) ? '<button class="btn" data-act="sendlink">Enviarme el enlace</button>' : ''}</div>
+  const tg = (k, n, d) => `<div class="setrow"><div><b>${n}</b><div class="small muted">${d}</div></div><button class="switch ${s[k] ? 'on' : ''}" data-act="toggle" data-k="${k}" role="switch" aria-checked="${!!s[k]}"><i></i></button></div>`;
+  return `<h2>Ajustes</h2>
+  <h3 class="sec">Sonido</h3><div class="card stack-gap">
+   <div><b>Volumen</b><input type="range" id="vol" min="0" max="100" value="${Math.round((s.vol ?? .7) * 100)}" aria-label="Volumen"></div>
+   ${tg('music', 'Música de fondo', 'Melodía suave mientras juegas.')}
+   ${tg('sound', 'Efectos de sonido', 'Golpe de ficha, avisos y celebraciones.')}
+   ${tg('mute', 'Silenciar todo', 'También con el botón del altavoz.')}
+  </div>
+  <h3 class="sec">Juego</h3><div class="card stack-gap">
+   <div><b>Velocidad de los rivales</b><div class="seg" style="margin-top:8px">${[['Lenta', 0], ['Normal', 1], ['Rápida', 2]].map(([n, v]) => `<button data-act="set" data-k="speed" data-v="${v}" class="${s.speed === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+   ${tg('coach', 'Entrenador', 'Califica cada jugada tuya y te dice si había una mejor.')}
+   ${tg('colors', 'Puntos de colores', 'Cada número con su color.')}
+   ${tg('capicua', 'Capicúa vale 25', 'Puntos extra por capicúa.')}
+  </div>
+  <h3 class="sec">Cuenta</h3><div class="card stack-gap">
+   <div>${esc(P.name)}<div class="small muted">${esc(P.email)}</div></div>
+   <div class="setrow"><div><b>Sincronización</b><div class="small muted">${esc(syncText())}</div></div>${Sync.auth && Sync.needsLink(P.email) ? '<button class="btn" data-act="sendlink">Enviar enlace</button>' : ''}</div>
    ${installBtn()}
-   <div class="row"><button class="btn ghost" data-act="logout">Cambiar de cuenta</button></div></div>`;
+   <button class="btn ghost" data-act="logout">Cambiar de cuenta</button>
+  </div>`;
+}
+
+// ---------------- Lecciones ----------------
+let LV = null;
+function mkChain(b) {
+  if (!b || !b.c) return [];
+  const ch = [{ t: b.c, side: 'C' }];
+  let L = b.c[0], R = b.c[1];
+  for (const t of b.r || []) { const o = t[0] === R ? t[1] : t[0]; ch.push({ t, side: 'R', match: R, open: o }); R = o; }
+  for (const t of b.l || []) { const o = t[0] === L ? t[1] : t[0]; ch.push({ t, side: 'L', match: L, open: o }); L = o; }
+  return { ch, L, R };
+}
+function tableSVG() {
+  const seat = (x, y, n, c) => `<g><circle cx="${x}" cy="${y}" r="26" fill="${c}"/><text x="${x}" y="${y + 50}" text-anchor="middle" fill="#fff" font-size="18" font-weight="800">${n}</text></g>`;
+  return `<svg viewBox="0 0 320 300" style="max-height:260px"><rect x="80" y="70" width="160" height="140" rx="16" fill="#13784f" stroke="#5a2e17" stroke-width="8"/>${seat(160, 245, 'Tú', '#f5b72a')}${seat(160, 30, 'Compañero', '#1d6e4c')}${seat(285, 125, 'Rival 1', '#7a2b25')}${seat(35, 125, 'Rival 2', '#7a2b25')}</svg>`;
+}
+function lessonVisual(x) {
+  let h = '';
+  if (x.table) h += tableSVG();
+  if (x.b) {
+    const m = mkChain(x.b);
+    h += `<div class="lboard">${boardSVG(m.ch, { markV: x.mark, last: -1, fixedMax: 4.2 })}</div>`;
+    if (x.ends) h += `<div class="ends">Extremos: <b>${m.L}</b> y <b>${m.R}</b></div>`;
+  }
+  if (x.h) {
+    h += `<div class="lhand">${x.h.map(t => `<span class="${x.mark !== undefined && E.has(t, x.mark) ? 'mk' : ''}">${tileSVG(t[0], t[1], true)}</span>`).join('')}</div>`;
+    if (x.sum) h += `<div class="ends">Total: <b>${x.h.reduce((a, t) => a + t[0] + t[1], 0)} puntos</b></div>`;
+  }
+  return h;
+}
+function lessonHTML() {
+  const L = LESSONS[LV.i], n = L.steps.length, inQuiz = LV.step >= n;
+  const x = inQuiz ? L.quiz : L.steps[LV.step];
+  const dots = Array.from({ length: n + 1 }, (_, i) => `<i class="${i === LV.step ? 'on' : i < LV.step ? 'done' : ''}"></i>`).join('');
+  let body = `<div class="lvis">${lessonVisual(x)}</div><p class="say">${esc(x.say)}</p>`;
+  if (inQuiz) {
+    const opts = x.opts ? x.opts.map((t, i) => `<button class="qopt ${LV.ans === i ? (i === x.ans ? 'ok' : 'ko') : ''}" data-act="qans" data-i="${i}">${tileSVG(t[0], t[1], false)}</button>`).join('')
+      : x.text.map((t, i) => `<button class="qopt txt ${LV.ans === i ? (i === x.ans ? 'ok' : 'ko') : ''}" data-act="qans" data-i="${i}">${esc(t)}</button>`).join('');
+    body += `<div class="qopts">${opts}</div>`;
+    if (LV.ans !== undefined) body += `<div class="card fb ${LV.ans === x.ans ? 'ok' : 'ko'}"><b>${LV.ans === x.ans ? 'Correcto.' : 'No es esa.'}</b> ${esc(x.why)}</div>`;
+  }
+  const next = inQuiz ? (LV.ans === x.ans ? `<button class="btn" data-act="lfinish">Terminar</button>` : '') : `<button class="btn" data-act="lnext">Siguiente</button>`;
+  return `<button class="btn ghost" data-act="tab" data-tab="aprender">← Lecciones</button>
+   <h2 style="margin-top:12px">${esc(L.t)}</h2><div class="dots">${dots}</div>${inQuiz ? '<div class="lbl" style="margin-top:8px">Ejercicio</div>' : ''}
+   ${body}
+   <div class="row lnav"><button class="btn ghost" data-act="lprev" ${LV.step === 0 ? 'disabled' : ''}>Anterior</button><button class="btn sec" data-act="speak">Escuchar</button>${next}</div>`;
+}
+function speak(text) {
+  try {
+    if (!('speechSynthesis' in window)) { toast('Este dispositivo no puede leer en voz alta.', 'info'); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; u.rate = 0.9;
+    const v = speechSynthesis.getVoices().find(v => /^es/i.test(v.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch { }
 }
 
 // ---------------- Partida ----------------
-const SEATN = ['Tú', 'Este', 'Norte', 'Oeste'];
 function startMatch(opts) {
-  const names = ['Tú', opts.rivals[0], opts.partner, opts.rivals[1]];
+  const names = SEAT_NAMES.slice();
   G = {
     title: opts.title, career: opts.career, lvlR: opts.lvlR, lvlP: opts.lvlP, target: opts.target, names,
     match: { score: [0, 0], handNo: 0, starter: null, maxDeficit: 0, hintsUsed: 0, hands: [] },
@@ -477,8 +633,8 @@ function startHand() {
   G.quality = {}; G.analysis = null; G.analysisFor = -1; G.sel = null; G.lastDrop = -1;
   saveCurrent();
   screen = 'game'; render();
-  setTimeout(() => { if (m.handNo === 1) banner('¡A jugar!'); else banner('Mano ' + m.handNo); }, 50);
-  setTimeout(loop, 900);
+  setTimeout(() => banner('Mano ' + m.handNo), 50);
+  setTimeout(loop, 1600);
 }
 function saveCurrent() {
   if (!G) { P.current = null; Sync.save(P); return; }
@@ -489,11 +645,13 @@ function saveCurrent() {
 }
 function resumeMatch() {
   const c = P.current; if (!c) return;
-  G = { title: c.title, career: c.career, lvlR: c.lvlR, lvlP: c.lvlP, target: c.target, names: c.names, match: c.match, st: JSON.parse(JSON.stringify(c.st)), analysis: null, analysisFor: -1, busy: false, sel: null, quality: c.quality || {}, lastDrop: -1 };
+  G = { title: c.title, career: c.career, lvlR: c.lvlR, lvlP: c.lvlP, target: c.target, names: SEAT_NAMES.slice(), match: c.match, st: JSON.parse(JSON.stringify(c.st)), analysis: null, analysisFor: -1, busy: false, sel: null, quality: c.quality || {}, lastDrop: -1 };
   screen = 'game'; render();
   if (G.st.over) setTimeout(() => endHand(), 400); else setTimeout(loop, 600);
 }
-const delay = () => [1100, 650, 300][P.settings.speed ?? 1];
+const delay = () => [2200, 1500, 800][P.settings.speed ?? 0];
+const flyMs = () => [1100, 800, 450][P.settings.speed ?? 0];
+const sideName = (st, side) => side === 'C' ? 'de salida' : side === 'L' ? 'a la izquierda' : 'a la derecha';
 
 async function loop() {
   if (!G || screen !== 'game' || G.busy) return;
@@ -508,8 +666,8 @@ async function loop() {
       G.analysis = E.analyze(st, 0, 120); G.analysisFor = st.moves.length;
     }
     if (!E.legal(st, 0).length) {
-      setMsg('No llevas ficha para ' + st.L + ' ni ' + st.R + '. Pasas.');
-      G.busy = true; await sleep(1100); G.busy = false;
+      setMsg('No tienes ficha para ' + st.L + ' ni ' + st.R + '. Pasas.');
+      G.busy = true; await sleep(1800); G.busy = false;
       if (!G || G.st !== st) return;
       doMove(null); return;
     }
@@ -523,17 +681,55 @@ async function loop() {
   G.busy = false;
   doMove(mv);
 }
-function doMove(mv) {
+async function doMove(mv) {
   const st = G.st, p = st.turn;
+  if (G.moving) return;
+  G.moving = true;
   if (p === 0 && mv && G.analysis && G.analysisFor === st.moves.length && P.settings.coach) gradeMove(mv);
+  // origen de la ficha: el asiento del jugador o la ficha en tu mano
+  let from = null;
+  if (mv) {
+    const src = p === 0 ? [...document.querySelectorAll('.ht')].find((b, i) => st.hands[0][i] === mv.t) : document.querySelector(`.seat[data-p="${p}"] .av`);
+    if (src) from = src.getBoundingClientRect();
+  }
   E.play(st, mv);
-  if (mv) { G.lastDrop = st.chain.length - 1; snd('clack'); }
-  else { bubble(p, 'Paso'); snd('pass'); }
   G.sel = null;
   saveCurrent();
-  drawBoard(true); drawSeats(); drawHand(); drawCtrl();
-  if (st.over) { setTimeout(endHand, 900); return; }
-  setTimeout(loop, 80);
+  const who = G.names[p];
+  if (mv) {
+    G.lastDrop = st.chain.length - 1;
+    G.lastMsg = p === 0 ? `Jugaste ${mv.t[0]}-${mv.t[1]} ${sideName(st, mv.side)}.` : `${who} jugó ${mv.t[0]}-${mv.t[1]} ${sideName(st, mv.side)}.`;
+    drawHand(); drawSeats();
+    drawBoard(false, null, G.lastDrop);
+    await flyTile(from);
+    if (!G || G.st !== st) return;
+    snd('clack');
+  } else {
+    G.lastMsg = p === 0 ? 'Pasaste: no tenías ficha.' : `${who} pasa: no tiene ${st.L} ni ${st.R}.`;
+    bubble(p, 'Pasa'); snd('pass');
+    drawHand(); drawSeats();
+  }
+  drawCtrl();
+  G.moving = false;
+  if (st.over) { setTimeout(endHand, 1200); return; }
+  setTimeout(loop, mv ? 350 : 1400);
+}
+// Hace volar la ficha desde su origen hasta su sitio en la mesa
+function flyTile(from) {
+  return new Promise(done => {
+    const g = document.querySelector('#board .tile.pending');
+    if (!g) return done();
+    const show = () => { g.classList.remove('pending'); g.classList.add('land'); done(); };
+    if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return show();
+    const to = g.getBoundingClientRect(), bb = g.getBBox();
+    const fly = document.createElement('div'); fly.className = 'fly';
+    fly.innerHTML = `<svg viewBox="${bb.x} ${bb.y} ${bb.width} ${bb.height}" class="${P.settings.colors ? 'cpip' : ''}">${g.outerHTML.replace('pending', '')}</svg>`;
+    Object.assign(fly.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px', height: to.height + 'px' });
+    document.body.appendChild(fly);
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const a = fly.animate([{ transform: `translate(${dx}px,${dy}px) scale(1.6)`, opacity: .9 }, { transform: 'translate(0,0) scale(1)', opacity: 1 }], { duration: flyMs(), easing: 'cubic-bezier(.3,.7,.3,1)' });
+    a.onfinish = () => { fly.remove(); show(); };
+  });
 }
 function sameMv(a, b) { return a.side === b.side && ((a.t[0] === b.t[0] && a.t[1] === b.t[1]) || (a.t[0] === b.t[1] && a.t[1] === b.t[0])); }
 function gradeMove(mv) {
@@ -548,12 +744,12 @@ function gradeMove(mv) {
   else q = 'error';
   G.quality[G.st.moves.length] = q;
   const s = P.stats;
-  if (q === 'maestra') { s.maestras++; P.xp += 5; queueToast('¡Jugada maestra! +5 XP', 'good'); snd('good'); unlock('maestra1'); if (s.maestras >= 50) unlock('maestra50'); }
+  if (q === 'maestra') { s.maestras++; P.xp += 5; queueToast('Jugada óptima · +5 XP', 'good'); snd('good'); checkAch(); }
   else if (q === 'buena') s.buenas++;
   else {
     if (q === 'dudosa') s.dudosas++; else s.errores++;
     const why = explain(G.st, 0, best, an)[0] || '';
-    queueToast(`${q === 'error' ? 'Error' : 'Jugada dudosa'}: mejor era ${best.mv.t[0]}-${best.mv.t[1]}. ${why}`, 'bad', 5200);
+    queueToast(`${q === 'error' ? 'Error' : 'Jugada imprecisa'}: la mejor era ${best.mv.t[0]}-${best.mv.t[1]}. ${why}`, 'bad', 5200);
     snd('bad');
   }
 }
@@ -561,28 +757,28 @@ function bubble(p, text) {
   const el = document.querySelector(`.seat[data-p="${p}"]`) || (p === 0 ? document.querySelector('.ctrl') : null);
   if (!el) return;
   const b = document.createElement('span'); b.className = 'bubble'; b.textContent = text;
-  el.style.position = 'relative'; el.appendChild(b); setTimeout(() => b.remove(), 1500);
+  el.style.position = 'relative'; el.appendChild(b); setTimeout(() => b.remove(), 2400);
 }
 
 function gameHTML() {
   return `<div class="game">
-    <div class="top"><button class="icon" data-act="exit" aria-label="Salir al menú">≡</button>
+    <div class="top"><button class="icon" data-act="gmenu" aria-label="Menú de la partida">≡</button><button class="icon" data-act="mute" aria-label="Sonido">${speakerSVG()}</button>
       <div class="sc"><span class="t us">Nosotros<b id="s0">${G.match.score[0]}</b></span><span class="t them">Ellos<b id="s1">${G.match.score[1]}</b></span><span class="t">a ${G.target}</span></div>
-      <span class="pill small" style="background:none">${esc(G.title)}</span></div>
+      </div>
     <div class="table">
       <div class="seat n" data-p="2"></div><div class="seat w" data-p="3"></div>
       <div id="board"></div>
       <div class="seat e" data-p="1"></div>
     </div>
     <div class="hand" id="hand"></div>
-    <div class="ctrl"><div class="msg" id="msg"></div><button class="qbtn" data-act="hint" aria-label="Consultar la mejor jugada">?</button></div>
+    <div class="ctrl"><div class="msg" id="msg"><span class="turnline" id="turnline"></span><span id="lastline"></span></div><button class="qbtn" data-act="hint" aria-label="Consultar la mejor jugada">?</button></div>
   </div>`;
 }
 function drawGame() { drawBoard(false); drawSeats(); drawHand(); drawCtrl(); }
-function drawBoard(anim, ghostSt) {
+function drawBoard(anim, ghostSt, pending) {
   const el = $('#board'); if (!el) return;
   const st = ghostSt || G.st;
-  el.innerHTML = boardSVG(st.chain, { el, drop: anim ? G.lastDrop : -1, ghost: ghostSt ? st.chain.length - 1 : -1, last: ghostSt ? G.st.chain.length - 1 : undefined });
+  el.innerHTML = boardSVG(st.chain, { el, drop: anim ? G.lastDrop : -1, pending: pending ?? -1, ghost: ghostSt ? st.chain.length - 1 : -1, last: ghostSt ? G.st.chain.length - 1 : undefined });
 }
 function drawSeats() {
   const st = G.st;
@@ -591,7 +787,7 @@ function drawSeats() {
     const n = st.hands[p].length, rival = p % 2 === 1;
     el.classList.toggle('turn', st.turn === p && !st.over);
     const bub = el.querySelector('.bubble');
-    el.innerHTML = `<span class="av ${rival ? 'rival' : ''}">${esc(G.names[p][0])}</span><span class="nm">${esc(G.names[p])}</span><span class="small muted">${rival ? 'rival' : 'compañero'}</span><span class="backs">${'<i></i>'.repeat(n)}</span>`;
+    el.innerHTML = `<span class="av ${rival ? 'rival' : ''}">${p === 2 ? 'C' : p === 1 ? 'R1' : 'R2'}</span><span class="nm">${esc(G.names[p])}</span>${st.turn === p && !st.over ? '<span class="turntag">Turno</span>' : ''}<span class="backs">${'<i></i>'.repeat(n)}</span>`;
     if (bub) el.appendChild(bub);
   }
 }
@@ -614,14 +810,15 @@ function drawHand() {
     }
   }
 }
-function setMsg(t) { const m = $('#msg'); if (m) m.textContent = t; }
+function setMsg(t) { const m = $('#turnline'); if (m) m.textContent = t; const l = $('#lastline'); if (l) l.textContent = G?.lastMsg || ''; }
 function drawCtrl() {
   const st = G.st;
+  const hand = $('#hand'); if (hand) hand.classList.toggle('myturn', st.turn === 0 && !st.over);
   if (st.over) return setMsg('');
   if (st.turn === 0) {
-    if (st.L === null) setMsg(st.must66 ? 'Te toca salir con el doble seis.' : 'Te toca salir. Elige tu ficha.');
-    else setMsg(`Tu turno. Extremos: ${st.L} y ${st.R}. Toca una ficha brillante.`);
-  } else setMsg(`Juega ${G.names[st.turn]}…`);
+    if (st.L === null) setMsg(st.must66 ? 'Tu turno: sal con el doble seis.' : 'Tu turno: elige ficha de salida.');
+    else setMsg(`Tu turno. Extremos ${st.L} y ${st.R}.`);
+  } else setMsg(`Turno: ${G.names[st.turn]}`);
   const q = document.querySelector('.qbtn'); if (q) q.disabled = st.turn !== 0 || E.legal(st, 0).length < 1;
 }
 function tapTile(i) {
@@ -640,20 +837,20 @@ function explain(st, me, opt, all) {
   const [nL, nR] = opt.ends;
   const hand = st.hands[me].filter(x => x !== t);
   const nx = (me + 1) % 4, pa = (me + 2) % 4, pv = (me + 3) % 4;
-  const N = i => G ? G.names[i] : SEATN[i];
+  const N = i => G ? G.names[i] : SEAT_NAMES[i];
   const p = E.pips(t);
   if (st.L === null) {
     const cnt = [0, 0, 0, 0, 0, 0, 0]; for (const x of st.hands[me]) { cnt[x[0]]++; if (x[1] !== x[0]) cnt[x[1]]++; }
     const strong = t[0] === t[1] ? t[0] : (cnt[t[0]] >= cnt[t[1]] ? t[0] : t[1]);
-    if (cnt[strong] >= 3) out.push(`Sales con tu palo fuerte: tienes ${cnt[strong]} fichas del ${strong}. Así controlas ese número y tu compañero sabe qué llevas.`);
+    if (cnt[strong] >= 3) out.push(`Sales con tu número fuerte: tienes ${cnt[strong]} fichas del ${strong}. Así controlas ese número y tu compañero sabe qué llevas.`);
   }
-  if (st.voids[nx][nL] && st.voids[nx][nR]) out.push(`${N(nx)} (rival a tu derecha) ya pasó al ${nL === nR ? nL : nL + ' y al ' + nR}: con estos extremos lo obligas a pasar otra vez.`);
-  else if (st.voids[nx][nL] || st.voids[nx][nR]) out.push(`${N(nx)} no tiene el ${st.voids[nx][nL] ? nL : nR}: le dejas ese número para castigarlo.`);
+  if (st.voids[nx][nL] && st.voids[nx][nR]) out.push(`${N(nx)} (a tu derecha) ya pasó al ${nL === nR ? nL : nL + ' y al ' + nR}: con estos extremos lo obligas a pasar otra vez.`);
+  else if (st.voids[nx][nL] || st.voids[nx][nR]) out.push(`${N(nx)} no tiene el ${st.voids[nx][nL] ? nL : nR}: le dejas ese número para que vuelva a pasar.`);
   if (st.voids[pa][nL] && st.voids[pa][nR]) out.push(`Cuidado: tu compañero ${N(pa)} pasó a estos números; esta jugada lo puede dejar sin juego.`);
   else if (st.L !== null && (st.voids[pa][nL] || st.voids[pa][nR]) && opt === all[0]) out.push(`Tu compañero pasó al ${st.voids[pa][nL] ? nL : nR}, así que no le conviene ese número; aun así, esta es la jugada que más gana.`);
   if (E.isD(t)) {
     const seen = st.cnt[t[0]];
-    out.push(seen >= 3 ? `Te quitas el doble ${t[0]}: ya salieron ${seen} fichas con el ${t[0]} y podría quedarse ahorcado en tu mano.` : `Te quitas un doble a tiempo: los dobles solo entran por un número y son difíciles de colocar después.`);
+    out.push(seen >= 3 ? `Te quitas el doble ${t[0]}: ya salieron ${seen} fichas con el ${t[0]} y podría quedarse sin salida en tu mano.` : `Te quitas un doble a tiempo: los dobles solo entran por un número y son difíciles de colocar después.`);
   }
   const keep = hand.filter(x => E.has(x, nL) || E.has(x, nR)).length;
   if (keep >= 2) out.push(`Te quedas con ${keep} fichas que entran en los extremos ${nL} y ${nR}: no vas a pasar pronto.`);
@@ -674,7 +871,7 @@ async function openHint() {
   if (st.turn !== 0 || st.over) return;
   const leg = E.legal(st, 0);
   if (!leg.length) return;
-  P.stats.hints++; G.match.hintsUsed++; if (P.stats.hints >= 10) unlock('estudioso');
+  P.stats.hints++; G.match.hintsUsed++; 
   const sh = document.createElement('div'); sh.className = 'sheet';
   sh.innerHTML = `<div><h2>Analizando…</h2><p class="muted">Simulando cientos de repartos posibles de las fichas que no ves.</p><div class="bar"><i id="hbar" style="width:5%"></i></div></div>`;
   document.body.appendChild(sh);
@@ -726,7 +923,7 @@ function endHand() {
   const fresh = m.scoredHand !== m.handNo;
   m.scoredHand = m.handNo;
   if (fresh) scoreHand(st, r, m);
-  const title = r.type === 'domino' ? (r.capicua ? '¡CAPICÚA!' : '¡DOMINÓ!') : '¡TRANQUE!';
+  const title = r.type === 'domino' ? (r.capicua ? 'Capicúa' : 'Dominó') : 'Tranque';
   banner(title);
   if (r.team === 0) { confetti(r.capicua ? 220 : 120); snd('win'); } else snd('bad');
   showHandEnd(st, r, m);
@@ -736,9 +933,9 @@ function scoreHand(st, r, m) {
   m.maxDeficit = Math.max(m.maxDeficit, m.score[1] - m.score[0]);
   const s = P.stats; s.hands++;
   if (r.team === 0) { s.handsWon++; s.points += r.points; P.xp += 10; }
-  if (r.type === 'domino' && r.winner === 0) { s.dominos++; unlock('domino'); if (r.capicua) { s.capicuas++; unlock('capicua'); } }
-  if (r.type === 'tranque' && r.team === 0) { s.tranquesWon++; unlock('tranque'); }
-  if (s.hands >= 100) unlock('manos100');
+  if (r.type === 'domino' && r.winner === 0) { s.dominos++; if (r.capicua) s.capicuas++; }
+  if (r.type === 'tranque' && r.team === 0) s.tranquesWon++;
+  checkAch();
   m.hands.push({ initial: st.initial, starter: st.starter, moves: st.moves.map(x => x.pass ? [x.p] : [x.p, x.t[0], x.t[1], x.side]), result: r, quality: G.quality });
   saveCurrent();
 }
@@ -768,32 +965,30 @@ function endMatch() {
   let medal = null, stageMsg = '';
   if (won) {
     s.wins++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
-    unlock('primera'); if (s.streak >= 3) unlock('racha3'); if (s.streak >= 7) unlock('racha7');
-    if (m.score[1] === 0) unlock('zapato');
-    if (m.maxDeficit >= 50) unlock('remontada');
-    if (lvl >= 3 && m.hintsUsed === 0) unlock('solo');
+    if (lvl >= 3 && m.hintsUsed === 0) s.soloWins = (s.soloWins || 0) + 1;
     const ratio = m.score[1] / G.target;
     medal = ratio < .4 ? 'oro' : ratio < .7 ? 'plata' : 'bronce';
-    P.medals[medal]++; if (P.medals.oro >= 5) unlock('oro5');
+    P.medals[medal]++;
     if (G.career !== undefined && G.career < STAGES.length && G.career === P.stage.cur) {
       P.stage.wins[G.career]++;
-      if (P.stage.wins[G.career] >= STAGES[G.career].need) { unlock('etapa' + G.career); stageMsg = `¡Completaste ${STAGES[G.career].n}!` + (G.career + 1 < STAGES.length ? ` Desbloqueaste ${STAGES[G.career + 1].n}.` : ' Eres campeón mundial.'); P.stage.cur++; }
+      if (P.stage.wins[G.career] >= STAGES[G.career].need) { stageMsg = `${STAGES[G.career].n} completada.` + (G.career + 1 < STAGES.length ? ` Siguiente: ${STAGES[G.career + 1].n} (${LEVELS[STAGES[G.career + 1].lvl].n}).` : ' Programa de certificación completado.'); P.stage.cur++; }
     }
   } else s.streak = 0;
   P.history.unshift({ date: Date.now(), title: G.title, names: G.names, score: m.score, won, medal, lvl, hands: m.hands });
   P.history = P.history.slice(0, 20);
   P.current = null;
+  checkAch();
   const rk = rankOf(P.xp);
   Sync.save(P, true);
-  if (won) { banner('¡VICTORIA!'); confetti(260); snd('win'); setTimeout(() => confetti(160), 900); }
+  if (won) { banner('Victoria'); confetti(260); snd('win'); setTimeout(() => confetti(160), 900); }
   const sh = document.createElement('div'); sh.className = 'sheet';
-  sh.innerHTML = `<div style="text-align:center"><h1>${won ? '¡Victoria!' : 'Derrota'}</h1>
+  sh.innerHTML = `<div style="text-align:center"><h1>${won ? 'Victoria' : 'Derrota'}</h1>
     <p class="lil" style="font-size:40px;margin:8px 0">${m.score[0]} – ${m.score[1]}</p>
-    ${medal ? `<div class="row" style="justify-content:center"><span class="badge ${medal === 'oro' ? '' : medal === 'plata' ? 'silver' : 'bronze'}" style="width:72px;height:72px;font-size:28px">${medal[0].toUpperCase()}</span><b>Medalla de ${medal}</b></div>` : '<p class="muted">Cada derrota es una lección: revisa la repetición en el historial.</p>'}
+    ${medal ? `<div class="row" style="justify-content:center"><span class="badge ${medal === 'oro' ? '' : medal === 'plata' ? 'silver' : 'bronze'}" style="width:72px;height:72px;font-size:28px">${medal[0].toUpperCase()}</span><b>Medalla de ${medal}</b></div>` : '<p class="muted">Revisa la repetición en Progreso → Historial para ver qué jugadas mejorar.</p>'}
     ${stageMsg ? `<p class="lil" style="font-size:22px;color:var(--gold)">${esc(stageMsg)}</p>` : ''}
     <div class="card" style="margin:14px 0;text-align:left;display:grid;gap:6px"><div class="row" style="justify-content:space-between"><span>XP ganada</span><b class="lil" style="font-size:22px;color:var(--gold)" id="xpc">+0</b></div>
-    <div class="row" style="justify-content:space-between"><span>ELO</span><b>${Math.round(oldElo)} → ${Math.round(P.elo)}</b></div>
-    <div class="row" style="justify-content:space-between"><span>Rango</span><b>${esc(rk.name)}</b></div></div>
+    <div class="row" style="justify-content:space-between"><span>Puntuación</span><b>${s.games < RATED_AFTER ? `Sin clasificar (${s.games} de ${RATED_AFTER})` : (s.games === RATED_AFTER ? Math.round(P.elo) : `${Math.round(oldElo)} → ${Math.round(P.elo)}`)}</b></div>
+    <div class="row" style="justify-content:space-between"><span>Rango</span><b>${esc(rk.name)} (${rk.n} de ${RANKS.length})</b></div></div>
     <div class="row" style="justify-content:center"><button class="btn" data-again>Jugar otra</button><button class="btn ghost" data-menu>Menú</button></div></div>`;
   document.body.appendChild(sh);
   let c = 0; const step = Math.max(1, Math.round(xp / 40));
@@ -802,19 +997,40 @@ function endMatch() {
   sh.querySelector('[data-menu]').onclick = () => { sh.remove(); G = null; screen = 'home'; render(); };
   sh.querySelector('[data-again]').onclick = () => { sh.remove(); G = null; career !== undefined ? startCareer() : startFree(); };
 }
-function unlock(id) {
-  if (P.ach[id]) return;
-  P.ach[id] = Date.now();
-  const a = ACH.find(x => x[0] === id);
-  if (a) { queueToast('Logro desbloqueado: ' + a[1], 'good', 3200); setTimeout(() => snd('ach'), 300); }
+function unlock() { checkAch(); }
+function confirmSheet(title, text, okLabel, onOk) {
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<div><h2>${esc(title)}</h2><p class="lead">${esc(text)}</p><div class="stack-gap"><button class="btn red" data-ok>${esc(okLabel)}</button><button class="btn ghost" data-no>Cancelar</button></div></div>`;
+  document.body.appendChild(sh);
+  sh.querySelector('[data-ok]').onclick = () => { sh.remove(); onOk(); };
+  sh.querySelector('[data-no]').onclick = () => sh.remove();
+}
+function gameMenu() {
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<div><h2>Partida</h2><div class="stack-gap" style="margin-top:12px"><button class="btn" data-k="go">Seguir jugando</button><button class="btn sec" data-k="exit">Salir al menú (se guarda)</button><button class="btn red" data-k="ab">Abandonar partida</button></div></div>`;
+  document.body.appendChild(sh);
+  sh.addEventListener('click', e => {
+    const k = e.target.closest('[data-k]')?.dataset.k; if (!k && e.target !== sh) return;
+    sh.remove();
+    if (k === 'exit') { G = null; screen = 'home'; render(); }
+    if (k === 'ab') confirmSheet('¿Abandonar la partida?', 'Se cuenta como partida perdida y podrás empezar otra.', 'Abandonar', () => abandonMatch());
+  });
+}
+function abandonMatch() {
+  const c = G || P.current; if (!c) return;
+  const lvl = c.lvlR ?? 0, s = P.stats;
+  s.games++; s.streak = 0;
+  P.elo += 32 * (0 - 1 / (1 + Math.pow(10, (LEVELS[lvl].elo - P.elo) / 400)));
+  G = null; P.current = null; Sync.save(P);
+  screen = 'home'; render(); toast('Partida abandonada.', 'info', 2000);
 }
 function startCareer() {
   const i = Math.min(P.stage.cur, STAGES.length - 1), st = STAGES[i];
-  startMatch({ title: st.n, career: P.stage.cur < STAGES.length ? i : undefined, lvlR: st.lvl, lvlP: Math.max(st.lvl, 1), target: P.settings.target, rivals: st.rivals, partner: st.partner });
+  startMatch({ title: 'Certificación · ' + st.n, career: P.stage.cur < STAGES.length ? i : undefined, lvlR: st.lvl, lvlP: Math.max(st.lvl, 1), target: P.settings.target });
 }
 function startFree() {
   const s = P.settings;
-  startMatch({ title: 'Libre · ' + LEVELS[s.rival].n, lvlR: s.rival, lvlP: s.partner, target: s.target, rivals: ['Ramón', 'Lola'], partner: 'Beto' });
+  startMatch({ title: 'Partida libre · ' + LEVELS[s.rival].s, lvlR: s.rival, lvlP: s.partner, target: s.target });
 }
 
 // ---------------- Repeticiones ----------------
@@ -843,14 +1059,14 @@ function drawReplay() {
   const hd = RP.h.hands[RP.hand], st = rpState();
   const el = $('#rpb'); el.innerHTML = boardSVG(st.chain, { el, drop: st.chain.length - 1 });
   $('#rph').textContent = (RP.hand + 1) + '/' + RP.h.hands.length;
-  const names = RP.h.names || SEATN;
+  const names = RP.h.names || SEAT_NAMES;
   let note = '';
   if (RP.step === 0) note = 'Inicio de la mano. Tu mano: ' + hd.initial[0].map(t => t[0] + '-' + t[1]).join(', ');
   else {
     const mv = hd.moves[RP.step - 1];
     note = mv[0] === 0 ? (mv.length === 1 ? 'Tú pasas.' : `Tú juegas ${mv[1]}-${mv[2]}.`) : (mv.length === 1 ? `${esc(names[mv[0]])} pasa.` : `${esc(names[mv[0]])} juega ${mv[1]}-${mv[2]}.`);
     const q = hd.quality && hd.quality[RP.step - 1];
-    if (q) note += ` <span class="q-${q}">${{ maestra: 'Jugada maestra', buena: 'Buena jugada', dudosa: 'Jugada dudosa', error: 'Error' }[q]}</span>`;
+    if (q) note += ` <span class="q-${q}">${'Jugada ' + Q_LABEL[q].toLowerCase()}</span>`;
   }
   if (RP.step >= hd.moves.length) { const r = hd.result; note += ' ' + (r.team === null ? 'Tranque empatado.' : `${r.team === 0 ? 'Tu equipo' : 'Rivales'} +${r.points} (${r.type}${r.capicua ? ', capicúa' : ''}).`); }
   $('#rpn').innerHTML = note;
@@ -899,8 +1115,9 @@ async function login(email, name) {
     const y = new Date(); y.setDate(y.getDate() - 1);
     const ys = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
     P.daily.streak = P.daily.last === ys ? P.daily.streak + 1 : 1; P.daily.last = t;
-    if (P.daily.streak >= 3) unlock('diario3'); if (P.daily.streak >= 7) unlock('diario7');
+    P.daily.best = Math.max(P.daily.best || 0, P.daily.streak);
   }
+  checkAch();
   Sync.save(P, true);
   screen = 'home'; render();
   welcome();
@@ -908,10 +1125,10 @@ async function login(email, name) {
 function welcome() {
   const d = document.createElement('div'); d.className = 'sheet';
   const back = P.stats.games > 0;
-  d.innerHTML = `<div style="text-align:center"><div>${heroTiles()}</div><h1>¡Hola, ${esc(P.name)}!</h1><p>${back ? `Qué bueno verte de nuevo. Llevas ${P.stats.wins} victorias y eres <b>${esc(rankOf(P.xp).name)}</b>. Racha de ${P.daily.streak} ${P.daily.streak === 1 ? 'día' : 'días'}.` : 'Te damos la bienvenida a la mesa. Empieza en El barrio y llega hasta el Mundial del Caribe. Cuando dudes, toca el signo de interrogación.'}</p><button class="btn" data-close>Vamos</button></div>`;
+  d.innerHTML = `<div style="text-align:center"><div>${heroTiles()}</div><h1>Hola, ${esc(P.name)}</h1><p class="lead">${back ? `Rango: <b>${esc(rankOf(P.xp).name)}</b>. Victorias: ${P.stats.wins}. Días seguidos: ${P.daily.streak}.` : 'Empieza por la Fase 1 del programa de certificación. Durante la partida, el botón <b>?</b> te muestra la mejor jugada y por qué.'}</p><button class="btn" data-close style="width:100%">Continuar</button></div>`;
   document.body.appendChild(d);
   d.querySelector('[data-close]').onclick = () => d.remove();
-  confetti(90); snd('ach');
+  snd('good');
 }
 
 document.addEventListener('click', e => {
@@ -920,13 +1137,23 @@ document.addEventListener('click', e => {
   if (a === 'quick') { $('#lemail').value = b.dataset.email; login(b.dataset.email, ''); }
   else if (a === 'tab') { screen = b.dataset.tab; render(); scrollTo(0, 0); }
   else if (a === 'set') { const k = b.dataset.k; P.settings[k] = +b.dataset.v; Sync.save(P); render(); }
-  else if (a === 'toggle') { const k = b.dataset.k; P.settings[k] = !P.settings[k]; Sync.save(P); render(); }
+  else if (a === 'toggle') { const k = b.dataset.k; P.settings[k] = !P.settings[k]; if (k === 'music' && P.settings.music) { P.settings.mute = false; audio(); } applyVolume(); Sync.save(P); render(); }
   else if (a === 'logout') { P = null; G = null; LS.set('dpro_last', null); if (Sync.auth && Sync.kind === 'firebase') { Sync.auth.signOut(); Sync.kind = 'firebase-out'; Sync.db = null; Sync.uid = null; } render(); }
   else if (a === 'sendlink') askLink(P.email);
   else if (a === 'install') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; render(); }); } }
+  else if (a === 'mute') { P.settings.mute = !P.settings.mute; applyVolume(); Sync.save(P); b.innerHTML = speakerSVG(); toast(P.settings.mute ? 'Sonido desactivado' : 'Sonido activado', 'info', 1600); if (screen === 'ajustes') render(); }
+  else if (a === 'rating') showRatingInfo();
+  else if (a === 'lesson') { LV = { i: +b.dataset.i, step: 0 }; screen = 'leccion'; render(); scrollTo(0, 0); }
+  else if (a === 'lnext') { LV.step++; LV.ans = undefined; render(); }
+  else if (a === 'lprev') { if (LV.step > 0) { LV.step--; LV.ans = undefined; render(); } }
+  else if (a === 'qans') { LV.ans = +b.dataset.i; const q = LESSONS[LV.i].quiz; snd(LV.ans === q.ans ? 'good' : 'bad'); render(); }
+  else if (a === 'lfinish') { P.lessons = P.lessons || {}; P.lessons[LV.i] = Date.now(); P.xp += 20; Sync.save(P); toast('Lección completada · +20 XP', 'good'); screen = 'aprender'; render(); }
+  else if (a === 'speak') { const L = LESSONS[LV.i]; const x = LV.step >= L.steps.length ? L.quiz : L.steps[LV.step]; speak(x.say); }
   else if (a === 'career') startCareer();
   else if (a === 'free') startFree();
   else if (a === 'resume') resumeMatch();
+  else if (a === 'abandon') { confirmSheet('¿Abandonar la partida?', 'Se cuenta como partida perdida y podrás empezar otra.', 'Abandonar', () => abandonMatch()); }
+  else if (a === 'gmenu') { gameMenu(); }
   else if (a === 'exit') { G = null; screen = 'home'; render(); toast('Tu partida quedó guardada. Puedes continuarla desde el menú.', 'info'); }
   else if (a === 'tile') tapTile(+b.dataset.i);
   else if (a === 'side') { const t = G.st.hands[0][G.sel]; const mv = E.legal(G.st, 0).find(m => m.t === t && m.side === b.dataset.side); if (mv) doMove(mv); }
