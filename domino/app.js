@@ -462,7 +462,8 @@ function homeHTML() {
     <div><div class="lbl">Partida a</div>${chips('target', [[100, '100 puntos'], [150, '150 puntos'], [200, '200 puntos']])}</div>
     <button class="btn" data-act="free" style="width:100%">Empezar partida libre</button>
   </div>
-  <button class="btn ghost" data-act="quit" style="width:100%;margin-top:18px">Salir de la app</button>`;
+  <button class="btn ghost" data-act="quit" style="width:100%;margin-top:18px">Salir de la app</button>
+  <button class="btn ghost" data-act="logout" style="width:100%;margin-top:10px">Cerrar sesión / Cambiar de cuenta</button>`;
 }
 function quitApp() {
   if (G) saveCurrent();
@@ -586,7 +587,7 @@ function ajustesHTML() {
    <div>${esc(P.name)}<div class="small muted">${esc(P.email)}</div></div>
    <div class="setrow"><div><b>Sincronización</b><div class="small muted">${esc(syncText())}</div></div>${Sync.auth && Sync.needsLink(P.email) ? '<button class="btn" data-act="sendlink">Enviar enlace</button>' : ''}</div>
    ${installBtn()}
-   <button class="btn ghost" data-act="logout">Cambiar de cuenta</button>
+   <button class="btn ghost" data-act="logout">Cerrar sesión / Cambiar de cuenta</button>
   </div>`;
 }
 
