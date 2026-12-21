@@ -203,7 +203,7 @@ function newProfile(name, email) {
     stats: { games: 0, wins: 0, hands: 0, handsWon: 0, capicuas: 0, tranquesWon: 0, dominos: 0, hints: 0, streak: 0, bestStreak: 0, maestras: 0, buenas: 0, dudosas: 0, errores: 0, points: 0 },
     stage: { cur: 0, wins: [0, 0, 0, 0, 0] }, medals: { oro: 0, plata: 0, bronce: 0 }, ach: {},
     daily: { last: null, streak: 0, best: 0 }, lessons: {},
-    settings: { target: 100, rival: 0, partner: 1, speed: 0, coach: true, colors: true, sound: true, music: false, vol: 0.7, mute: false, capicua: true },
+    settings: { target: 100, rival: 0, partner: 1, speed: 0, coach: true, colors: true, sound: true, music: false, vol: 0.7, mute: false, voice: true, hl: 'auto', capicua: true },
     history: [], current: null
   };
 }
@@ -383,6 +383,8 @@ function render() {
   app.className = '';
   app.innerHTML = shellHTML();
   if (screen === 'clasif') loadRanking();
+  if (screen === 'leccion' && LV) { const L = LESSONS[LV.i], x = LV.step >= L.steps.length ? L.quiz : L.steps[LV.step]; setTimeout(() => speak(LV.ans !== undefined ? (LV.ans === x.ans ? 'Correcto. ' : 'No es esa. ') + x.why : x.say), 250); }
+  else if (window.speechSynthesis) speechSynthesis.cancel();
   const vol = $('#vol'); if (vol) vol.addEventListener('input', () => { P.settings.vol = vol.value / 100; if (P.settings.vol > 0) P.settings.mute = false; applyVolume(); Sync.save(P); });
   requestAnimationFrame(() => document.querySelectorAll('.bar i[data-w]').forEach(i => i.style.width = i.dataset.w + '%'));
 }
@@ -543,10 +545,12 @@ function ajustesHTML() {
    <div><b>Volumen</b><input type="range" id="vol" min="0" max="100" value="${Math.round((s.vol ?? .7) * 100)}" aria-label="Volumen"></div>
    ${tg('music', 'Música de fondo', 'Melodía suave mientras juegas.')}
    ${tg('sound', 'Efectos de sonido', 'Golpe de ficha, avisos y celebraciones.')}
+   ${tg('voice', 'Voz', 'Lee en voz alta las lecciones y los consejos del entrenador.')}
    ${tg('mute', 'Silenciar todo', 'También con el botón del altavoz.')}
   </div>
   <h3 class="sec">Juego</h3><div class="card stack-gap">
    <div><b>Velocidad de los rivales</b><div class="seg" style="margin-top:8px">${[['Lenta', 0], ['Normal', 1], ['Rápida', 2]].map(([n, v]) => `<button data-act="set" data-k="speed" data-v="${v}" class="${s.speed === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+   <div><b>Resaltar fichas que puedes jugar</b><div class="small muted">Automático: solo contra rivales de Nivel 1 y 2.</div><div class="seg" style="margin-top:8px">${[['Automático', 'auto'], ['Siempre', 'on'], ['Nunca', 'off']].map(([n, v]) => `<button data-act="seth" data-v="${v}" class="${(s.hl || 'auto') === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
    ${tg('coach', 'Entrenador', 'Califica cada jugada tuya y te dice si había una mejor.')}
    ${tg('colors', 'Puntos de colores', 'Cada número con su color.')}
    ${tg('capicua', 'Capicúa vale 25', 'Puntos extra por capicúa.')}
@@ -602,11 +606,11 @@ function lessonHTML() {
   return `<button class="btn ghost" data-act="tab" data-tab="aprender">← Lecciones</button>
    <h2 style="margin-top:12px">${esc(L.t)}</h2><div class="dots">${dots}</div>${inQuiz ? '<div class="lbl" style="margin-top:8px">Ejercicio</div>' : ''}
    ${body}
-   <div class="row lnav"><button class="btn ghost" data-act="lprev" ${LV.step === 0 ? 'disabled' : ''}>Anterior</button><button class="btn sec" data-act="speak">Escuchar</button>${next}</div>`;
+   <div class="row lnav"><button class="btn ghost" data-act="lprev" ${LV.step === 0 ? 'disabled' : ''}>Anterior</button>${next}</div>`;
 }
 function speak(text) {
   try {
-    if (!('speechSynthesis' in window)) { toast('Este dispositivo no puede leer en voz alta.', 'info'); return; }
+    if (!('speechSynthesis' in window) || !P || P.settings.voice === false || P.settings.mute) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES'; u.rate = 0.9;
     const v = speechSynthesis.getVoices().find(v => /^es/i.test(v.lang)); if (v) u.voice = v;
@@ -649,12 +653,12 @@ function resumeMatch() {
   screen = 'game'; render();
   if (G.st.over) setTimeout(() => endHand(), 400); else setTimeout(loop, 600);
 }
-const delay = () => [2200, 1500, 800][P.settings.speed ?? 0];
+const delay = () => [1600, 1100, 500][P.settings.speed ?? 0];
 const flyMs = () => [1100, 800, 450][P.settings.speed ?? 0];
 const sideName = (st, side) => side === 'C' ? 'de salida' : side === 'L' ? 'a la izquierda' : 'a la derecha';
 
 async function loop() {
-  if (!G || screen !== 'game' || G.busy) return;
+  if (!G || screen !== 'game' || G.busy || G.moving || G.pause) return;
   const st = G.st;
   if (st.over) { endHand(); return; }
   const p = st.turn;
@@ -662,20 +666,19 @@ async function loop() {
   if (p === 0) {
     // Análisis previo para el entrenador
     if (P.settings.coach && G.analysisFor !== st.moves.length && E.legal(st, 0).length > 1) {
-      await sleep(30);
       G.analysis = E.analyze(st, 0, 120); G.analysisFor = st.moves.length;
     }
     if (!E.legal(st, 0).length) {
       setMsg('No tienes ficha para ' + st.L + ' ni ' + st.R + '. Pasas.');
       G.busy = true; await sleep(1800); G.busy = false;
-      if (!G || G.st !== st) return;
+      if (!G || G.st !== st || st.turn !== 0 || G.moving) return;
       doMove(null); return;
     }
     return; // espera al jugador
   }
   G.busy = true;
   await sleep(delay());
-  if (!G || G.st !== st) return;
+  if (!G || G.st !== st || st.turn !== p || G.moving) { if (G) G.busy = false; return; }
   const lvl = p === 2 ? G.lvlP : G.lvlR;
   const mv = E.botMove(st, lvl);
   G.busy = false;
@@ -709,10 +712,16 @@ async function doMove(mv) {
     bubble(p, 'Pasa'); snd('pass');
     drawHand(); drawSeats();
   }
-  drawCtrl();
-  G.moving = false;
-  if (st.over) { setTimeout(endHand, 1200); return; }
-  setTimeout(loop, mv ? 350 : 1400);
+  // Pausa: se ve la jugada terminada y, un segundo después, se ilumina el siguiente turno
+  G.pause = true; drawSeats(); drawHand(); drawCtrl();
+  if (G.coachMsg) { const c = G.coachMsg; G.coachMsg = null; await coachSheet(c); if (!G || G.st !== st) return; }
+  await sleep(mv ? 1000 : 1600);
+  if (!G || G.st !== st) return;
+  G.pause = false; G.moving = false;
+  if (st.over) { setTimeout(endHand, 300); return; }
+  drawSeats(); drawHand(); drawCtrl();
+  if (st.turn === 0) snd('turn');
+  setTimeout(loop, 50);
 }
 // Hace volar la ficha desde su origen hasta su sitio en la mesa
 function flyTile(from) {
@@ -749,7 +758,7 @@ function gradeMove(mv) {
   else {
     if (q === 'dudosa') s.dudosas++; else s.errores++;
     const why = explain(G.st, 0, best, an)[0] || '';
-    queueToast(`${q === 'error' ? 'Error' : 'Jugada imprecisa'}: la mejor era ${best.mv.t[0]}-${best.mv.t[1]}. ${why}`, 'bad', 5200);
+    G.coachMsg = { title: q === 'error' ? 'Error' : 'Jugada imprecisa', text: `La mejor jugada era ${best.mv.t[0]}-${best.mv.t[1]}. ${why}`, tile: best.mv.t };
     snd('bad');
   }
 }
@@ -785,19 +794,21 @@ function drawSeats() {
   for (const p of [1, 2, 3]) {
     const el = document.querySelector(`.seat[data-p="${p}"]`); if (!el) continue;
     const n = st.hands[p].length, rival = p % 2 === 1;
-    el.classList.toggle('turn', st.turn === p && !st.over);
+    const on = st.turn === p && !st.over && !G.pause;
+    el.classList.toggle('turn', on);
     const bub = el.querySelector('.bubble');
-    el.innerHTML = `<span class="av ${rival ? 'rival' : ''}">${p === 2 ? 'C' : p === 1 ? 'R1' : 'R2'}</span><span class="nm">${esc(G.names[p])}</span>${st.turn === p && !st.over ? '<span class="turntag">Turno</span>' : ''}<span class="backs">${'<i></i>'.repeat(n)}</span>`;
+    el.innerHTML = `<span class="av ${rival ? 'rival' : ''}">${p === 2 ? 'C' : p === 1 ? 'R1' : 'R2'}</span><span class="nm">${esc(G.names[p])}</span>${on ? '<span class="turntag">Turno</span>' : ''}<span class="backs">${'<i></i>'.repeat(n)}</span>`;
     if (bub) el.appendChild(bub);
   }
 }
 function drawHand() {
   const el = $('#hand'); if (!el) return;
-  const st = G.st, my = st.turn === 0 && !st.over && !G.busy;
+  const st = G.st, my = st.turn === 0 && !st.over && !G.busy && !G.pause;
   const leg = my ? E.legal(st, 0) : [];
+  const hl = showHL();
   el.innerHTML = st.hands[0].map((t, i) => {
     const ok = leg.some(m => m.t === t);
-    return `<button class="ht ${my ? (ok ? 'ok' : 'no') : ''} ${G.sel === i ? 'sel' : ''}" data-act="tile" data-i="${i}" aria-label="Ficha ${t[0]} y ${t[1]}">${tileSVG(t[0], t[1], true)}</button>`;
+    return `<button class="ht ${my && hl ? (ok ? 'ok' : 'no') : ''} ${G.sel === i ? 'sel' : ''}" data-act="tile" data-i="${i}" aria-label="Ficha ${t[0]} y ${t[1]}">${tileSVG(t[0], t[1], true)}</button>`;
   }).join('');
   const old = document.querySelector('.sidepick'); if (old) old.remove();
   if (G.sel !== null && my) {
@@ -810,11 +821,25 @@ function drawHand() {
     }
   }
 }
+function showHL() { const h = P.settings.hl || 'auto'; return h === 'on' || (h === 'auto' && G && G.lvlR <= 1); }
+function coachSheet(c) {
+  return new Promise(done => {
+    const sh = document.createElement('div'); sh.className = 'sheet';
+    const voiceBtn = () => P.settings.voice === false ? 'Activar voz' : 'Silenciar voz';
+    sh.innerHTML = `<div><h2>${esc(c.title)}</h2><div class="row" style="margin:10px 0">${c.tile ? tileSVG(c.tile[0], c.tile[1], false).replace('<svg', '<svg style="width:110px"') : ''}</div><p class="lead">${esc(c.text)}</p>
+      <div class="stack-gap"><button class="btn" data-ok style="width:100%">OK</button><button class="btn ghost" data-v>${voiceBtn()}</button></div></div>`;
+    document.body.appendChild(sh);
+    speak(c.title + '. ' + c.text);
+    sh.querySelector('[data-v]').onclick = e => { P.settings.voice = P.settings.voice === false; if (P.settings.voice === false && window.speechSynthesis) speechSynthesis.cancel(); else speak(c.text); e.target.textContent = voiceBtn(); Sync.save(P); };
+    sh.querySelector('[data-ok]').onclick = () => { if (window.speechSynthesis) speechSynthesis.cancel(); sh.remove(); done(); };
+  });
+}
 function setMsg(t) { const m = $('#turnline'); if (m) m.textContent = t; const l = $('#lastline'); if (l) l.textContent = G?.lastMsg || ''; }
 function drawCtrl() {
   const st = G.st;
-  const hand = $('#hand'); if (hand) hand.classList.toggle('myturn', st.turn === 0 && !st.over);
-  if (st.over) return setMsg('');
+  const hand = $('#hand'); if (hand) hand.classList.toggle('myturn', st.turn === 0 && !st.over && !G.pause);
+  const q0 = document.querySelector('.qbtn'); if (q0) q0.disabled = true;
+  if (st.over || G.pause) return setMsg('');
   if (st.turn === 0) {
     if (st.L === null) setMsg(st.must66 ? 'Tu turno: sal con el doble seis.' : 'Tu turno: elige ficha de salida.');
     else setMsg(`Tu turno. Extremos ${st.L} y ${st.R}.`);
@@ -823,7 +848,7 @@ function drawCtrl() {
 }
 function tapTile(i) {
   const st = G.st;
-  if (st.turn !== 0 || st.over || G.busy) return;
+  if (st.turn !== 0 || st.over || G.busy || G.pause || G.moving) return;
   const t = st.hands[0][i];
   const opts = E.legal(st, 0).filter(m => m.t === t);
   if (!opts.length) { toast(st.L === null ? 'Debes salir con el doble seis.' : `Esa ficha no entra: los extremos son ${st.L} y ${st.R}.`, 'info', 2200); return; }
@@ -1143,12 +1168,12 @@ document.addEventListener('click', e => {
   else if (a === 'install') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; render(); }); } }
   else if (a === 'mute') { P.settings.mute = !P.settings.mute; applyVolume(); Sync.save(P); b.innerHTML = speakerSVG(); toast(P.settings.mute ? 'Sonido desactivado' : 'Sonido activado', 'info', 1600); if (screen === 'ajustes') render(); }
   else if (a === 'rating') showRatingInfo();
+  else if (a === 'seth') { P.settings.hl = b.dataset.v; Sync.save(P); render(); }
   else if (a === 'lesson') { LV = { i: +b.dataset.i, step: 0 }; screen = 'leccion'; render(); scrollTo(0, 0); }
   else if (a === 'lnext') { LV.step++; LV.ans = undefined; render(); }
   else if (a === 'lprev') { if (LV.step > 0) { LV.step--; LV.ans = undefined; render(); } }
   else if (a === 'qans') { LV.ans = +b.dataset.i; const q = LESSONS[LV.i].quiz; snd(LV.ans === q.ans ? 'good' : 'bad'); render(); }
   else if (a === 'lfinish') { P.lessons = P.lessons || {}; P.lessons[LV.i] = Date.now(); P.xp += 20; Sync.save(P); toast('Lección completada · +20 XP', 'good'); screen = 'aprender'; render(); }
-  else if (a === 'speak') { const L = LESSONS[LV.i]; const x = LV.step >= L.steps.length ? L.quiz : L.steps[LV.step]; speak(x.say); }
   else if (a === 'career') startCareer();
   else if (a === 'free') startFree();
   else if (a === 'resume') resumeMatch();
