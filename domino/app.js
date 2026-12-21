@@ -290,6 +290,24 @@ function syncMusic() {
 addEventListener('pointerdown', () => { if (P && (P.settings.music || P.settings.sound)) { audio(); syncMusic(); } }, { passive: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden && musicTimer) { clearInterval(musicTimer); musicTimer = null; } else if (!document.hidden) syncMusic(); });
 
+// ---------------- Tamaño de la pantalla ----------------
+// Si el teléfono agranda la letra o la pantalla, la página queda más estrecha y todo se amontona.
+// «Automático» encoge el conjunto para que quepa como en un teléfono normal; Pequeño/Grande lo ajustan a gusto.
+let UIZ = 1;
+const UI_SIZES = [['small', 'Más pequeño'], ['auto', 'Automático'], ['big', 'Más grande']];
+function uiChoice() { return (P && P.settings.ui) || LS.get('dpro_ui') || 'auto'; }
+function applyZoom() {
+  const base = Math.min(1, innerWidth / 380), f = { small: 0.86, auto: 1, big: 1.14 }[uiChoice()] || 1;
+  UIZ = Math.round(base * f * 1000) / 1000;
+  const r = document.documentElement;
+  r.style.zoom = UIZ === 1 ? '' : UIZ;
+  r.style.setProperty('--vw', (innerWidth / UIZ / 100) + 'px');
+  r.style.setProperty('--vh', (innerHeight / UIZ / 100) + 'px');
+}
+function setUi(v) { if (P) { P.settings.ui = v; Sync.save(P); } LS.set('dpro_ui', v); applyZoom(); render(); }
+function uiSeg() { const c = uiChoice(); return `<div class="seg">${UI_SIZES.map(([v, n]) => `<button type="button" data-act="ui" data-v="${v}" class="${c === v ? 'on' : ''}">${n}</button>`).join('')}</div>`; }
+applyZoom();
+
 // ---------------- Efectos ----------------
 function confetti(n = 140) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -420,6 +438,7 @@ function loginHTML() {
     <button class="btn" data-act="lmode" data-v="in" style="width:100%;font-size:22px;padding:18px">Iniciar sesión</button>
     <button class="btn sec" data-act="lmode" data-v="new" style="width:100%;font-size:22px;padding:18px">Crear cuenta nueva</button>
     <p class="small muted" style="text-align:center">¿Ya jugaste antes? Pulsa <b>Iniciar sesión</b>.<br>¿Es tu primera vez? Pulsa <b>Crear cuenta nueva</b>.</p>
+    <div class="lbl" style="margin-top:10px">Tamaño de la pantalla</div>${uiSeg()}
   </div></div>`;
   return `<div class="login felt"><form class="box" id="loginf" autocomplete="off">
     <button type="button" class="btn ghost" data-act="lmode" data-v="start" style="justify-self:start">← Volver</button>
@@ -602,6 +621,7 @@ function ajustesHTML() {
   const s = P.settings;
   const tg = (k, n, d) => `<div class="setrow"><div><b>${n}</b><div class="small muted">${d}</div></div><button class="switch ${s[k] ? 'on' : ''}" data-act="toggle" data-k="${k}" role="switch" aria-checked="${!!s[k]}"><i></i></button></div>`;
   return `<h2>Ajustes</h2>
+  <h3 class="sec">Tamaño de todo</h3><div class="card stack-gap"><div class="small muted" style="font-size:16px">Si las letras o los botones se ven demasiado grandes o se montan unos sobre otros, elige «Automático» o «Más pequeño».</div>${uiSeg()}</div>
   <h3 class="sec">Sonido</h3><div class="card stack-gap">
    <div><b>Volumen</b><input type="range" id="vol" min="0" max="100" value="${Math.round((s.vol ?? .7) * 100)}" aria-label="Volumen"></div>
    ${tg('music', 'Música de fondo', 'Melodía suave mientras juegas.')}
@@ -815,9 +835,10 @@ function flyTile(from) {
     const to = g.getBoundingClientRect(), bb = g.getBBox();
     const fly = document.createElement('div'); fly.className = 'fly';
     fly.innerHTML = `<svg viewBox="${bb.x} ${bb.y} ${bb.width} ${bb.height}" class="${P.settings.colors ? 'cpip' : ''}">${g.outerHTML.replace('pending', '')}</svg>`;
-    Object.assign(fly.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px', height: to.height + 'px' });
+    const z = UIZ; // las medidas de pantalla vienen ya reducidas por el tamaño elegido
+    Object.assign(fly.style, { left: to.left / z + 'px', top: to.top / z + 'px', width: to.width / z + 'px', height: to.height / z + 'px' });
     document.body.appendChild(fly);
-    const dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const dx = (from.left + from.width / 2 - (to.left + to.width / 2)) / z, dy = (from.top + from.height / 2 - (to.top + to.height / 2)) / z;
     const a = fly.animate([{ transform: `translate(${dx}px,${dy}px) scale(1.6)`, opacity: .9 }, { transform: 'translate(0,0) scale(1)', opacity: 1 }], { duration: flyMs(), easing: 'cubic-bezier(.3,.7,.3,1)' });
     a.onfinish = () => { fly.remove(); show(); };
   });
@@ -1308,6 +1329,8 @@ async function login(email, name, opt = {}) {
   P = migrate(prof);
   if (opt.pinh) P.pinh = opt.pinh;
   if (opt.mail) P.mail = opt.mail;
+  if (!P.settings.ui && LS.get('dpro_ui')) P.settings.ui = LS.get('dpro_ui');
+  applyZoom();
   LS.set('dpro_last', P.email);
   // racha diaria
   const t = todayStr();
@@ -1336,6 +1359,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.act;
   if (a === 'quick') { $('#lmail').value = b.dataset.mail; LOGIN.mail = b.dataset.mail; $('#lpin').focus(); }
   else if (a === 'tab') { screen = b.dataset.tab; render(); scrollTo(0, 0); }
+  else if (a === 'ui') setUi(b.dataset.v);
   else if (a === 'set') { const k = b.dataset.k; P.settings[k] = +b.dataset.v; Sync.save(P); render(); }
   else if (a === 'toggle') { const k = b.dataset.k; P.settings[k] = !P.settings[k]; if (k === 'music' && P.settings.music) { P.settings.mute = false; audio(); } applyVolume(); Sync.save(P); render(); }
   else if (a === 'logout') { if (G) saveCurrent(); P = null; G = null; LS.set('dpro_last', null); LOGIN = { mode: 'start', name: '', mail: '' }; Sync.signOut(); render(); }
@@ -1374,7 +1398,7 @@ document.addEventListener('click', e => {
   else if (a === 'rpplay') { RP.playing = !RP.playing; clearInterval(RP.timer); if (RP.playing) RP.timer = setInterval(rpTick, 800); drawReplay(); }
 });
 let rz = null;
-addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (screen === 'game' && G) drawBoard(false); if (screen === 'replay' && RP) drawReplay(); }, 150); });
+addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { applyZoom(); if (screen === 'game' && G) drawBoard(false); if (screen === 'replay' && RP) drawReplay(); }, 150); });
 
 // ---------------- Arranque ----------------
 let deferredInstall = null;
