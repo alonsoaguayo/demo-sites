@@ -505,16 +505,18 @@ function phaseLine() {
 function homeHTML() {
   const s = P.settings, ph = phaseLine();
   const chips = (k, list) => `<div class="seg">${list.map(([v, n]) => `<button data-act="set" data-k="${k}" data-v="${v}" class="${s[k] === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-  return `${installBtn()}${P.current ? `<div class="card stack-gap" style="border-color:var(--gold);margin-top:12px"><div><b>Partida en curso</b><div class="small muted">${esc(P.current.title || '')} · ${P.current.match.score[0]} a ${P.current.match.score[1]}</div></div><div class="row"><button class="btn" data-act="resume" style="flex:1">Continuar</button><button class="btn ghost" data-act="abandon" style="flex:1">Abandonar</button></div></div>` : ''}
+  return `${P.current ? `<div class="card stack-gap" style="border-color:var(--gold);margin-top:12px"><div><b>Partida en curso</b><div class="small muted">${esc(P.current.title || '')} · ${P.current.match.score[0]} a ${P.current.match.score[1]}</div></div><div class="row"><button class="btn" data-act="resume" style="flex:1">Continuar</button><button class="btn ghost" data-act="abandon" style="flex:1">Abandonar</button></div></div>` : ''}
   <button class="big" data-act="career"><b>${esc(ph.title)}</b><span>${esc(ph.sub)}</span></button>
   <button class="btn ghost" data-act="tab" data-tab="progreso" style="width:100%;margin-top:10px">Ver todas las fases</button>
   <h3 class="sec">Partida libre</h3>
+  <button class="big" data-act="free"><b>Empezar partida libre</b><span>Rivales ${esc(LEVELS[s.rival].s)} · Compañero ${esc(LEVELS[s.partner].s)} · a ${s.target} puntos</span></button>
+  <div class="lbl" style="margin-top:14px">Cambiar los niveles o los puntos (se recuerda para la próxima vez):</div>
   <div class="card stack-gap">
     <div><div class="lbl">Nivel de los rivales</div>${chips('rival', LEVELS.map((l, i) => [i, l.s]))}<div class="small muted">${esc(LEVELS[s.rival].n)}</div></div>
     <div><div class="lbl">Nivel de tu compañero</div>${chips('partner', LEVELS.map((l, i) => [i, l.s]))}</div>
     <div><div class="lbl">Partida a</div>${chips('target', [[100, '100 puntos'], [150, '150 puntos'], [200, '200 puntos']])}</div>
-    <button class="btn" data-act="free" style="width:100%">Empezar partida libre</button>
   </div>
+  ${installBtn()}
   <button class="btn ghost" data-act="quit" style="width:100%;margin-top:18px">Salir de la app</button>
   <button class="btn ghost" data-act="logout" style="width:100%;margin-top:10px">Cerrar sesión / Cambiar de cuenta</button>`;
 }
