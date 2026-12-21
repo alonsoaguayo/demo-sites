@@ -88,10 +88,20 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }
 };
 const hashEmail = e => { let h = 2166136261; for (const c of e) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return 'p' + (h >>> 0).toString(36); };
+// Usuarios con nombre + PIN: por dentro Firebase usa un correo inventado a partir del nombre
+// Cada jugador = correo + PIN. Varios jugadores pueden compartir un correo, cada uno con su PIN.
+// Por dentro, Firebase usa una dirección inventada a partir de (correo, PIN), así el PIN lleva directo a su cuenta.
+const SYN = '@domino-pro-e80dc.firebaseapp.com';
+const normMail = m => String(m || '').trim().toLowerCase();
+const fnv = (str, seed) => { let h = seed >>> 0; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+const idOf = (mail, pin) => { const k = normMail(mail) + '|' + pin; return 'j' + fnv(k, 2166136261) + fnv(k, 0x9e3779b9) + SYN; };
+const pinPw = (mail, pin) => `dp|${normMail(mail)}|${pin}`;
+const pinHash = (mail, pin) => hashEmail(normMail(mail) + ':' + pin);
+const isLegacy = p => !!p && !String(p.email || '').endsWith(SYN);
 const FB_VER = '10.12.2';
 function loadScript(src) { return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
 const Sync = {
-  db: null, uid: null, base: null, kind: 'local', ready: false, authEmail: null, auth: null,
+  db: null, uid: null, base: null, kind: 'local', ready: false, authEmail: null, auth: null, initP: null,
   async init() {
     try {
       if (window.claude?.use) await this.initClaude();
@@ -136,6 +146,14 @@ const Sync = {
       return true;
     } catch (e) { console.warn(e); return false; }
   },
+  attach() {
+    const u = this.auth.currentUser;
+    this.uid = u.uid; this.authEmail = (u.email || '').toLowerCase();
+    this.db = window.firebase.firestore(); this.kind = 'firebase'; this.base = `users/${this.uid}/perfiles`;
+  },
+  async signUp(id, pw) { await this.auth.createUserWithEmailAndPassword(id, pw); this.attach(); },
+  async signIn(id, pw) { await this.auth.signInWithEmailAndPassword(id, pw); this.attach(); },
+  async signOut() { try { await this.auth?.signOut(); } catch { } if (this.auth) this.kind = 'firebase-out'; this.db = null; this.uid = null; this.authEmail = null; },
   needsLink(email) { return this.kind === 'firebase-out' || (this.kind === 'firebase' && this.authEmail !== email); },
   usable(email) { return this.db && (this.kind !== 'firebase' || this.authEmail === email); },
   async loadProfile(email) {
@@ -188,7 +206,7 @@ const Sync = {
   }
 };
 function syncText() {
-  if (Sync.kind === 'firebase-out') return 'Falta confirmar tu email para sincronizar';
+  if (Sync.kind === 'firebase-out') return 'Sin sincronizar: cierra sesión y vuelve a entrar con tu PIN';
   if (Sync.db && P && Sync.usable(P.email)) return Sync.ok === false ? 'Sin conexión: se sincroniza al volver' : 'Sincronizado en la nube';
   return 'Guardado en este dispositivo';
 }
@@ -389,21 +407,37 @@ function render() {
   requestAnimationFrame(() => document.querySelectorAll('.bar i[data-w]').forEach(i => i.style.width = i.dataset.w + '%'));
 }
 
+let LOGIN = { mode: 'start', name: '', mail: '' };
 function loginHTML() {
   const local = LS.get('dpro_profiles') || {};
-  const known = Object.values(local);
-  return `<div class="login felt"><form class="box" id="loginf">
+  const known = Object.values(local).filter(k => !isLegacy(k) && k.mail);
+  const legacy = Object.values(local).filter(isLegacy).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const nu = LOGIN.mode === 'new';
+  if (LOGIN.mode === 'start') return `<div class="login felt"><div class="box">
     <div>${heroTiles()}</div>
     <h1>Dominó Pro</h1>
-    <p class="muted">Aprende, entrena y conviértete en un jugador imbatible de dominó por parejas.</p>
-    <label class="small muted" for="lname">Tu nombre</label>
-    <input id="lname" name="nombre" autocomplete="given-name" placeholder="Ej.: Alonso" maxlength="30">
-    <label class="small muted" for="lemail">Tu email</label>
-    <input id="lemail" name="email" type="email" autocomplete="email" placeholder="tucorreo@ejemplo.com" maxlength="80" required>
-    <p class="small muted">Si ya tienes cuenta, basta con tu email. Tu progreso se guarda con tu cuenta y te sigue en el teléfono y en la PC.</p>
-    <button class="btn" type="submit">Entrar a la mesa</button>
-    <p id="lerr" class="small" style="color:#ff8a80"></p>
-    ${known.length ? `<div class="small muted">En este dispositivo: ${known.map(k => `<button type="button" class="pill" data-act="quick" data-email="${esc(k.email)}">${esc(k.name)}</button>`).join(' ')}</div>` : ''}
+    <p class="lead">Aprende, entrena y conviértete en un jugador imbatible de dominó por parejas.</p>
+    <button class="btn" data-act="lmode" data-v="in" style="width:100%;font-size:22px;padding:18px">Iniciar sesión</button>
+    <button class="btn sec" data-act="lmode" data-v="new" style="width:100%;font-size:22px;padding:18px">Crear cuenta nueva</button>
+    <p class="small muted" style="text-align:center">¿Ya jugaste antes? Pulsa <b>Iniciar sesión</b>.<br>¿Es tu primera vez? Pulsa <b>Crear cuenta nueva</b>.</p>
+  </div></div>`;
+  return `<div class="login felt"><form class="box" id="loginf" autocomplete="off">
+    <button type="button" class="btn ghost" data-act="lmode" data-v="start" style="justify-self:start">← Volver</button>
+    <h1>${nu ? 'Crear cuenta nueva' : 'Iniciar sesión'}</h1>
+    <p class="lead" style="font-size:17px">${nu ? 'Escribe tu <b>nombre</b>, un <b>correo</b> y elige un <b>PIN de 4 números</b>. No hace falta abrir el correo. Varias personas pueden usar el mismo correo, cada una con su propio PIN.' : 'Escribe tu <b>correo</b> y tu <b>PIN</b> de 4 números.'}</p>
+    ${nu ? `<label class="lbl" for="lname">Tu nombre (es el que verán los demás)</label>
+    <input id="lname" name="nombre" autocomplete="given-name" autocapitalize="words" placeholder="Ej.: Alonso" maxlength="30" value="${esc(LOGIN.name)}">` : ''}
+    <label class="lbl" for="lmail">Correo</label>
+    <input id="lmail" name="email" type="email" autocomplete="email" placeholder="tucorreo@ejemplo.com" maxlength="80" value="${esc(LOGIN.mail)}">
+    <label class="lbl" for="lpin">${nu ? 'Elige tu PIN (4 números)' : 'PIN (4 números)'}</label>
+    <input id="lpin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="${nu ? 'new-password' : 'current-password'}" placeholder="••••" class="pin">
+    ${nu ? `<label class="lbl" for="lpin2">Repite el PIN</label>
+    <input id="lpin2" name="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="••••" class="pin">
+    ${legacy.length ? `<label class="setrow" style="gap:10px;text-align:left"><input type="checkbox" id="lcarry" value="${esc(legacy[0].email)}" checked style="width:28px;height:28px;flex:none"><span>Traer mi progreso de <b>${esc(legacy[0].name)}</b> (${legacy[0].stats?.games || 0} partidas jugadas)</span></label>` : ''}` : ''}
+    <button class="btn" type="submit" id="lgo">${nu ? 'Crear cuenta y entrar' : 'Entrar a la mesa'}</button>
+    <p id="lerr" class="lead" style="color:#ff8a80;font-size:17px"></p>
+    ${!nu && known.length ? `<div class="small muted">En este aparato: ${known.map(k => `<button type="button" class="pill" data-act="quick" data-mail="${esc(k.mail)}">${esc(k.name)}</button>`).join(' ')}</div>` : ''}
+    ${nu ? '' : '<button type="button" class="btn ghost" data-act="lmode" data-v="new" style="width:100%">¿No tienes cuenta? Crear cuenta nueva</button>'}
   </form></div>`;
 }
 function heroTiles() {
@@ -584,8 +618,8 @@ function ajustesHTML() {
    ${tg('capicua', 'Capicúa vale 25', 'Puntos extra por capicúa.')}
   </div>
   <h3 class="sec">Cuenta</h3><div class="card stack-gap">
-   <div>${esc(P.name)}<div class="small muted">${esc(P.email)}</div></div>
-   <div class="setrow"><div><b>Sincronización</b><div class="small muted">${esc(syncText())}</div></div>${Sync.auth && Sync.needsLink(P.email) ? '<button class="btn" data-act="sendlink">Enviar enlace</button>' : ''}</div>
+   <div><span class="lbl">Usuario</span><div><b>${esc(P.name)}</b></div>${isLegacy(P) ? '<div class="small muted">Cuenta antigua (entra con enlace por correo). <button class="btn sec" data-act="tonew" style="margin-top:8px">Pasar a correo + PIN</button></div>' : `<div class="small muted">Entras con ${esc(P.mail || 'tu correo')} y tu PIN de 4 números.</div>`}</div>
+   <div class="setrow"><div><b>Sincronización</b><div class="small muted">${esc(syncText())}</div></div></div>
    ${installBtn()}
    <button class="btn ghost" data-act="logout">Cerrar sesión / Cambiar de cuenta</button>
   </div>`;
@@ -1210,35 +1244,71 @@ function rpTick() {
 }
 
 // ---------------- Eventos ----------------
+const LOGIN_TRY = { n: 0, until: 0 };
+function authMsg(e, name) {
+  const c = e?.code || '';
+  if (c === 'auth/email-already-in-use') return 'Ese PIN ya lo usa otro jugador con este correo (o ya tienes cuenta: pulsa «Volver» e «Iniciar sesión»). Si eres otra persona, elige un PIN distinto.';
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login|invalid-password|invalid-email/.test(c)) return 'Correo o PIN incorrecto. Revísalos y vuelve a intentarlo.';
+  if (c === 'auth/too-many-requests') return 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.';
+  if (c === 'auth/network-request-failed') return 'No hay conexión a internet. Conéctate y vuelve a intentarlo.';
+  if (c === 'auth/operation-not-allowed') return 'La entrada con PIN aún no está activada en el servidor. Avísale al administrador.';
+  return 'No se pudo entrar ahora (' + (c || 'error') + '). Vuelve a intentarlo.';
+}
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'loginf') return;
   e.preventDefault();
-  const name = $('#lname').value.trim(), email = $('#lemail').value.trim().toLowerCase();
-  const err = $('#lerr');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Escribe un email válido.'; return; }
-  err.textContent = 'Buscando tu cuenta…';
-  if (name) LS.set('dpro_link_name', name);
-  await login(email, name);
-  if (P && Sync.needsLink(email)) askLink(email);
+  const nu = LOGIN.mode === 'new';
+  const name = nu ? $('#lname').value.trim().replace(/\s+/g, ' ') : '', mail = normMail($('#lmail').value), pin = $('#lpin').value.trim(), pin2 = ($('#lpin2')?.value || '').trim();
+  const carry = $('#lcarry')?.checked ? $('#lcarry').value : null;
+  const err = $('#lerr'), go = $('#lgo');
+  LOGIN.name = name || LOGIN.name; LOGIN.mail = mail;
+  if (nu && name.length < 2) { err.textContent = 'Escribe tu nombre.'; return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { err.textContent = 'Escribe un correo válido, por ejemplo nombre@gmail.com.'; return; }
+  if (!/^\d{4}$/.test(pin)) { err.textContent = 'El PIN tiene que ser de 4 números.'; return; }
+  if (nu && pin !== pin2) { err.textContent = 'Los dos PIN no son iguales. Escríbelos otra vez.'; return; }
+  if (Date.now() < LOGIN_TRY.until) { err.textContent = `Demasiados intentos. Espera ${Math.ceil((LOGIN_TRY.until - Date.now()) / 1000)} segundos.`; return; }
+  err.textContent = nu ? 'Creando tu cuenta…' : 'Entrando…'; go.disabled = true;
+  await Sync.initP;
+  const id = idOf(mail, pin);
+  if (Sync.auth) {
+    try {
+      // Al pasar el progreso de la cuenta antigua (con correo), quitamos su fila del ranking para que no salga repetido
+      if (carry && Sync.kind === 'firebase' && !Sync.authEmail.endsWith(SYN)) { try { await Sync.db.doc(`ranking/${Sync.uid}`).delete(); } catch { } }
+      if (Sync.kind === 'firebase' && Sync.authEmail !== id) await Sync.signOut();
+      if (nu) await Sync.signUp(id, pinPw(mail, pin)); else await Sync.signIn(id, pinPw(mail, pin));
+    } catch (x) {
+      console.warn(x); go.disabled = false;
+      if (!nu && /invalid-credential|wrong-password|user-not-found|invalid-login/.test(x?.code || '') && ++LOGIN_TRY.n >= 5) { LOGIN_TRY.n = 0; LOGIN_TRY.until = Date.now() + 60000; }
+      err.textContent = authMsg(x, name); return;
+    }
+  } else {
+    // Sin conexión con el servidor: solo se puede entrar con un usuario ya usado en este aparato
+    const lp = (LS.get('dpro_profiles') || {})[id];
+    if (nu || !lp || lp.pinh !== pinHash(mail, pin)) { go.disabled = false; err.textContent = nu ? 'Para crear una cuenta hace falta internet. Conéctate y vuelve a intentarlo.' : 'Sin internet solo puedes entrar con una cuenta ya usada en este aparato, con su PIN correcto.'; return; }
+  }
+  LOGIN_TRY.n = 0;
+  let base = null;
+  if (nu && carry) {
+    const all = LS.get('dpro_profiles') || {}, old = all[carry];
+    if (old) { base = Object.assign(JSON.parse(JSON.stringify(old)), { name: name.slice(0, 30), email: id, updated: Date.now() }); delete all[carry]; LS.set('dpro_profiles', all); }
+  }
+  await login(id, name || 'Jugador', { pinh: pinHash(mail, pin), mail, base });
 });
-async function askLink(email) {
-  const ok = await Sync.sendLink(email);
-  if (ok) queueToast(`Te enviamos un enlace a ${email}. Ábrelo en este dispositivo para sincronizar tu progreso entre el teléfono y la PC. Mientras tanto ya puedes jugar.`, 'info', 7000);
-  else queueToast('No pudimos enviar el enlace ahora. Puedes reintentarlo desde Ajustes.', 'bad', 5000);
-  updSyncPill();
-}
-async function login(email, name) {
+async function login(email, name, opt = {}) {
   const local = (LS.get('dpro_profiles') || {})[email];
   const remote = await Sync.loadProfile(email);
   let prof = null;
   if (local && remote) prof = (remote.updated || 0) > (local.updated || 0) ? remote : local;
   else prof = remote || local;
-  const err = $('#lerr');
+  if (opt.base && !remote) prof = opt.base;
   if (!prof) {
-    if (!name) { if (err) err.textContent = 'No encontramos esa cuenta. Escribe tu nombre para crearla.'; return; }
+    if (!name) return;
     prof = newProfile(name.slice(0, 30), email);
   }
   P = migrate(prof);
+  if (opt.pinh) P.pinh = opt.pinh;
+  if (opt.mail) P.mail = opt.mail;
+  LS.set('dpro_last', P.email);
   // racha diaria
   const t = todayStr();
   if (P.daily.last !== t) {
@@ -1264,12 +1334,13 @@ function welcome() {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
-  if (a === 'quick') { $('#lemail').value = b.dataset.email; login(b.dataset.email, ''); }
+  if (a === 'quick') { $('#lmail').value = b.dataset.mail; LOGIN.mail = b.dataset.mail; $('#lpin').focus(); }
   else if (a === 'tab') { screen = b.dataset.tab; render(); scrollTo(0, 0); }
   else if (a === 'set') { const k = b.dataset.k; P.settings[k] = +b.dataset.v; Sync.save(P); render(); }
   else if (a === 'toggle') { const k = b.dataset.k; P.settings[k] = !P.settings[k]; if (k === 'music' && P.settings.music) { P.settings.mute = false; audio(); } applyVolume(); Sync.save(P); render(); }
-  else if (a === 'logout') { P = null; G = null; LS.set('dpro_last', null); if (Sync.auth && Sync.kind === 'firebase') { Sync.auth.signOut(); Sync.kind = 'firebase-out'; Sync.db = null; Sync.uid = null; } render(); }
-  else if (a === 'sendlink') askLink(P.email);
+  else if (a === 'logout') { if (G) saveCurrent(); P = null; G = null; LS.set('dpro_last', null); LOGIN = { mode: 'start', name: '', mail: '' }; Sync.signOut(); render(); }
+  else if (a === 'lmode') { LOGIN.name = $('#lname')?.value || LOGIN.name; LOGIN.mail = $('#lmail')?.value || LOGIN.mail; LOGIN.mode = b.dataset.v; render(); if (LOGIN.mode !== 'start') setTimeout(() => (LOGIN.mode === 'new' ? $('#lname') : $('#lmail'))?.focus(), 50); }
+  else if (a === 'tonew') toNewLogin();
   else if (a === 'install') { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; render(); }); } }
   else if (a === 'mute') { P.settings.mute = !P.settings.mute; applyVolume(); Sync.save(P); b.innerHTML = speakerSVG(); toast(P.settings.mute ? 'Sonido desactivado' : 'Sonido activado', 'info', 1600); if (screen === 'ajustes') render(); }
   else if (a === 'rating') showRatingInfo();
@@ -1331,7 +1402,7 @@ if ('serviceWorker' in navigator && !window.claude && location.protocol === 'htt
   const lastLocal = LS.get('dpro_last');
   const lu = ((LS.get('dpro_profiles') || {})[lastLocal] || {}).updated || 0;
   if (lastLocal) await login(lastLocal, '');
-  await Sync.init();
+  await (Sync.initP = Sync.init());
   if (!P) {
     const last = await Sync.lastEmail();
     if (last && !P) await login(last, LS.get('dpro_link_name') || '');
@@ -1342,5 +1413,19 @@ if ('serviceWorker' in navigator && !window.claude && location.protocol === 'htt
   if (remote && (remote.updated || 0) > lu && !G) { P = migrate(remote); render(); toast('Progreso sincronizado desde tu otro dispositivo.', 'info'); }
   else Sync.save(P, true);
   updSyncPill();
+  if (isLegacy(P) && Sync.auth && !LS.get('dpro_pin_asked')) setTimeout(legacyPrompt, 1500);
 })();
+function toNewLogin() { if (G) saveCurrent(); LOGIN = { mode: 'new', name: P ? P.name : '', mail: P && isLegacy(P) ? P.email : '' }; P = null; G = null; render(); }
+function legacyPrompt() {
+  if (!P || !isLegacy(P)) return;
+  if (document.querySelector('.sheet') || G) { setTimeout(legacyPrompt, 2000); return; }
+  LS.set('dpro_pin_asked', 1);
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<div style="text-align:center"><h2>Nueva forma de entrar</h2>
+    <p class="lead">Ya no hace falta abrir enlaces en el correo. Ahora entras con tu <b>correo</b> y un <b>PIN de 4 números</b>, en el teléfono y en la PC.</p>
+    <p class="lead">Elige tu PIN una sola vez y tu progreso actual (partidas, fases, medallas y rango) pasa con él.</p>
+    <div class="stack-gap"><button class="btn" data-k="go" style="width:100%">Elegir mi PIN ahora</button><button class="btn sec" data-k="have" style="width:100%">Ya elegí mi PIN en otro aparato</button><button class="btn ghost" data-k="later" style="width:100%">Más tarde (está en Ajustes)</button></div></div>`;
+  document.body.appendChild(sh);
+  sh.addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return; sh.remove(); if (k === 'go') toNewLogin(); if (k === 'have') { toNewLogin(); LOGIN.mode = 'in'; render(); } });
+}
 }
