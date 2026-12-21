@@ -1348,9 +1348,12 @@ async function login(email, name, opt = {}) {
 function welcome() {
   const d = document.createElement('div'); d.className = 'sheet';
   const back = P.stats.games > 0;
-  d.innerHTML = `<div style="text-align:center"><div>${heroTiles()}</div><h1>Hola, ${esc(P.name)}</h1><p class="lead">${back ? `Rango: <b>${esc(rankOf(P.xp).name)}</b>. Victorias: ${P.stats.wins}. Días seguidos: ${P.daily.streak}.` : 'Empieza por la Fase 1 del programa de certificación. Durante la partida, el botón <b>?</b> te muestra la mejor jugada y por qué.'}</p><button class="btn" data-close style="width:100%">Continuar</button></div>`;
+  d.innerHTML = `<div style="text-align:center"><div>${heroTiles()}</div><h1>Hola, ${esc(P.name)}</h1><p class="lead">${back ? `Rango: <b>${esc(rankOf(P.xp).name)}</b>. Victorias: ${P.stats.wins}. Días seguidos: ${P.daily.streak}.` : 'Empieza por la Fase 1 del programa de certificación. Durante la partida, el botón <b>?</b> te muestra la mejor jugada y por qué.'}</p>
+    <div class="stack-gap"><button class="btn" data-play style="width:100%;font-size:24px;padding:18px">${P.current ? 'Continuar la partida' : 'Jugar ahora'}</button>
+    <button class="btn ghost" data-close style="width:100%">Ir al menú</button></div></div>`;
   document.body.appendChild(d);
   d.querySelector('[data-close]').onclick = () => d.remove();
+  d.querySelector('[data-play]').onclick = () => { d.remove(); P.current ? resumeMatch() : startCareer(); };
   snd('good');
 }
 
@@ -1421,6 +1424,8 @@ if ('serviceWorker' in navigator && !window.claude && location.protocol === 'htt
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; if (G) saveCurrent(); location.reload(); } });
 }
 (async function boot() {
+  // Pide al navegador que no borre nunca los datos guardados (la sesión y el progreso)
+  try { navigator.storage?.persist?.(); } catch { }
   render();
   // Entrada rápida con el último perfil local mientras conecta la nube
   const lastLocal = LS.get('dpro_last');
