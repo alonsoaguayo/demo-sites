@@ -1182,7 +1182,16 @@ function installBtn() {
   if (/iphone|ipad/i.test(navigator.userAgent)) return `<div class="card small muted" style="margin-bottom:14px">Para instalarla en iPhone: botón Compartir y luego "Añadir a pantalla de inicio".</div>`;
   return '';
 }
-if ('serviceWorker' in navigator && !window.claude && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+if ('serviceWorker' in navigator && !window.claude && location.protocol === 'https:') {
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  }).catch(() => { });
+  // Cuando se instala una versión nueva, recarga una vez (la partida en curso queda guardada)
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; if (G) saveCurrent(); location.reload(); } });
+}
 (async function boot() {
   render();
   // Entrada rápida con el último perfil local mientras conecta la nube
