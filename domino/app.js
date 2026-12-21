@@ -783,12 +783,21 @@ function gradeMove(mv) {
   else q = 'error';
   G.quality[G.st.moves.length] = q;
   const s = P.stats;
-  if (q === 'maestra') { s.maestras++; P.xp += 5; queueToast('Jugada óptima · +5 XP', 'good'); snd('good'); checkAch(); }
+  const pct = x => Math.round(x.winRate * 100);
+  const tn = x => `${x.mv.t[0]}-${x.mv.t[1]}`;
+  if (q === 'maestra') {
+    s.maestras++; P.xp += 5; snd('good'); checkAch();
+    const second = an[1];
+    G.coachMsg = { kind: 'good', title: 'Jugada óptima · +5 XP', text: `${tn(me)} era la mejor jugada posible. Con ella tu equipo gana la mano el ${pct(me)}% de las veces${second ? `; con la siguiente mejor opción (${tn(second)}), el ${pct(second)}%` : ''}.`, tile: mv.t,
+      head: 'Por qué es la mejor:', lines: explain(G.st, 0, me, an).slice(0, 3) };
+  }
   else if (q === 'buena') s.buenas++;
   else {
     if (q === 'dudosa') s.dudosas++; else s.errores++;
-    const why = explain(G.st, 0, best, an)[0] || '';
-    G.coachMsg = { title: q === 'error' ? 'Error' : 'Jugada imprecisa', text: `La mejor jugada era ${best.mv.t[0]}-${best.mv.t[1]}. ${why}`, tile: best.mv.t };
+    const diffs = contrast(G.st, best, me);
+    G.coachMsg = { kind: 'bad', title: q === 'error' ? 'Error' : 'Jugada imprecisa', text: `Jugaste ${tn(me)}: tu equipo gana la mano el ${pct(me)}% de las veces. La mejor era ${tn(best)}: ${pct(best)}%.`, tile: best.mv.t,
+      head: `La diferencia entre ${tn(best)} y ${tn(me)}:`, lines: diffs,
+      head2: 'Además, sobre la mejor jugada:', lines2: explain(G.st, 0, best, an).filter(x => !/^Es la jugada que/.test(x)).slice(0, 2) };
     snd('bad');
   }
 }
@@ -852,14 +861,36 @@ function drawHand() {
   }
 }
 function showHL() { const h = P.settings.hl || 'auto'; return h === 'on' || (h === 'auto' && G && G.lvlR <= 1); }
+// Compara la mejor jugada con la elegida, punto por punto, y devuelve las diferencias que importan
+function contrast(st, best, me) {
+  const tn = x => `${x.mv.t[0]}-${x.mv.t[1]}`, out = [];
+  const keep = x => st.hands[0].filter(t => t !== x.mv.t && (E.has(t, x.ends[0]) || E.has(t, x.ends[1]))).length;
+  const d1 = best.nextPassP - me.nextPassP;
+  if (Math.abs(d1) >= .15) out.push([Math.abs(d1) * 30, `${d1 > 0 ? `Con ${tn(best)}, el Rival 1 se queda sin jugar` : `Con tu jugada, el Rival 1 se queda sin jugar`} el ${Math.round(Math.max(best.nextPassP, me.nextPassP) * 100)}% de las veces; con la otra, solo el ${Math.round(Math.min(best.nextPassP, me.nextPassP) * 100)}%.${d1 > 0 ? ' Bloquear al rival que juega después de ti es clave.' : ''}`]);
+  const d2 = me.partnerPassP - best.partnerPassP;
+  if (d2 >= .15) out.push([d2 * 30, `Con tu jugada, tu compañero se queda sin jugar el ${Math.round(me.partnerPassP * 100)}% de las veces (con ${tn(best)}, el ${Math.round(best.partnerPassP * 100)}%). Le cierras el juego a tu propia pareja.`]);
+  const k1 = keep(best), k2 = keep(me);
+  if (k1 - k2 >= 1) out.push([(k1 - k2) * 6, `Con ${tn(best)} te quedan ${k1} fichas que entran en la mesa; con tu jugada, ${k2}. Más opciones = menos riesgo de pasar.`]);
+  if (E.isD(best.mv.t) && !E.isD(me.mv.t) && st.cnt[best.mv.t[0]] >= 2) out.push([8, `${tn(best)} es un doble y su número ya salió ${st.cnt[best.mv.t[0]]} veces: si esperas, se puede quedar sin salida en tu mano.`]);
+  const p1 = E.pips(best.mv.t), p2 = E.pips(me.mv.t);
+  if (p1 - p2 >= 4) out.push([4, `${tn(best)} suelta ${p1} puntos y tu jugada ${p2}: si los rivales cierran la mano, pierdes menos.`]);
+  const left = v => 7 - st.cnt[v] - st.hands[0].filter(t => E.has(t, v)).length;
+  const dead = x => [...new Set(x.ends)].filter(v => left(v) <= 1);
+  if (dead(me).length && !dead(best).length) out.push([7, `Tu jugada deja en la mesa el ${dead(me)[0]}, un número casi agotado: aumenta el riesgo de tranque.`]);
+  out.sort((a, b) => b[0] - a[0]);
+  const r = out.slice(0, 3).map(x => x[1]);
+  if (!r.length) r.push(`No hay una sola razón visible: la diferencia aparece al simular cómo sigue la mano. Con ${tn(best)} los números de la mesa favorecen más a tu pareja en las jugadas siguientes.`);
+  return r;
+}
 function coachSheet(c) {
   return new Promise(done => {
     const sh = document.createElement('div'); sh.className = 'sheet';
     const voiceBtn = () => P.settings.voice === false ? 'Activar voz' : 'Silenciar voz';
-    sh.innerHTML = `<div><h2>${esc(c.title)}</h2><div class="row" style="margin:10px 0">${c.tile ? tileSVG(c.tile[0], c.tile[1], false).replace('<svg', '<svg style="width:110px"') : ''}</div><p class="lead">${esc(c.text)}</p>
+    const list = (h, l) => l && l.length ? `<p class="lead" style="margin:10px 0 4px"><b>${esc(h)}</b></p><ul class="lead" style="margin:0;padding-left:22px">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+    sh.innerHTML = `<div><h2 style="color:${c.kind === 'good' ? 'var(--gold)' : '#ff8a80'}">${esc(c.title)}</h2><div class="row" style="margin:10px 0">${c.tile ? tileSVG(c.tile[0], c.tile[1], false).replace('<svg', '<svg style="width:110px"') : ''}</div><p class="lead">${esc(c.text)}</p>${list(c.head, c.lines)}${list(c.head2, c.lines2)}<div style="height:12px"></div>
       <div class="stack-gap"><button class="btn" data-ok style="width:100%">OK</button><button class="btn ghost" data-v>${voiceBtn()}</button></div></div>`;
     document.body.appendChild(sh);
-    speak(c.title + '. ' + c.text);
+    speak([c.title + '.', c.text, c.head, ...(c.lines || []), c.head2 || '', ...(c.lines2 || [])].join(' '));
     sh.querySelector('[data-v]').onclick = e => { P.settings.voice = P.settings.voice === false; if (P.settings.voice === false && window.speechSynthesis) speechSynthesis.cancel(); else speak(c.text); e.target.textContent = voiceBtn(); Sync.save(P); };
     sh.querySelector('[data-ok]').onclick = () => { if (window.speechSynthesis) speechSynthesis.cancel(); sh.remove(); done(); };
   });
