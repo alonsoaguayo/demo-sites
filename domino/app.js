@@ -668,7 +668,7 @@ const flyMs = () => [1100, 800, 450][P.settings.speed ?? 0];
 const sideName = (st, side) => side === 'C' ? 'de salida' : side === 'L' ? 'a la izquierda' : 'a la derecha';
 
 async function loop() {
-  if (!G || screen !== 'game' || G.busy || G.moving || G.pause) return;
+  if (!G || screen !== 'game' || G.busy || G.moving || G.pause || G.hold) return;
   const st = G.st;
   if (st.over) { endHand(); return; }
   const p = st.turn;
@@ -678,17 +678,11 @@ async function loop() {
     if (P.settings.coach && G.analysisFor !== st.moves.length && E.legal(st, 0).length > 1) {
       G.analysis = E.analyze(st, 0, 120); G.analysisFor = st.moves.length;
     }
-    if (!E.legal(st, 0).length) {
-      setMsg('No tienes ficha para ' + st.L + ' ni ' + st.R + '. Pasas.');
-      G.busy = true; await sleep(1800); G.busy = false;
-      if (!G || G.st !== st || st.turn !== 0 || G.moving) return;
-      doMove(null); return;
-    }
-    return; // espera al jugador
+    return; // espera al jugador (si no lleva ficha, debe tocar Pasar)
   }
   G.busy = true;
   await sleep(delay());
-  if (!G || G.st !== st || st.turn !== p || G.moving) { if (G) G.busy = false; return; }
+  if (!G || G.st !== st || st.turn !== p || G.moving || G.hold) { if (G) G.busy = false; return; }
   const lvl = p === 2 ? G.lvlP : G.lvlR;
   const mv = E.botMove(st, lvl);
   G.busy = false;
@@ -781,7 +775,7 @@ function bubble(p, text) {
 
 function gameHTML() {
   return `<div class="game">
-    <div class="top"><button class="icon" data-act="gmenu" aria-label="Menú de la partida">≡</button><button class="icon" data-act="mute" aria-label="Sonido">${speakerSVG()}</button>
+    <div class="top"><button class="icon" data-act="gmenu" aria-label="Menú de la partida">≡</button><button class="icon" data-act="mute" aria-label="Sonido">${speakerSVG()}</button><button class="icon" data-act="pausegame" aria-label="Pausa"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
       <div class="sc"><span class="t us">Nosotros<b id="s0">${G.match.score[0]}</b></span><span class="t them">Ellos<b id="s1">${G.match.score[1]}</b></span><span class="t">a ${G.target}</span></div>
       </div>
     <div class="table">
@@ -790,7 +784,7 @@ function gameHTML() {
       <div class="seat e" data-p="1"></div>
     </div>
     <div class="hand" id="hand"></div>
-    <div class="ctrl"><div class="msg" id="msg"><span class="turnline" id="turnline"></span><span id="lastline"></span></div><button class="qbtn" data-act="hint" aria-label="Consultar la mejor jugada">?</button></div>
+    <div class="ctrl"><div class="msg" id="msg"><span class="turnline" id="turnline"></span><span id="lastline"></span></div><button class="btn red" id="passbtn" data-act="pass" style="display:none">Pasar</button><button class="qbtn" data-act="hint" aria-label="Consultar la mejor jugada">?</button></div>
   </div>`;
 }
 function drawGame() { drawBoard(false); drawSeats(); drawHand(); drawCtrl(); }
@@ -849,12 +843,19 @@ function drawCtrl() {
   const st = G.st;
   const hand = $('#hand'); if (hand) hand.classList.toggle('myturn', st.turn === 0 && !st.over && !G.pause);
   const q0 = document.querySelector('.qbtn'); if (q0) q0.disabled = true;
+  const pb0 = $('#passbtn'); if (pb0) pb0.style.display = 'none';
   if (st.over || G.pause) return setMsg('');
   if (st.turn === 0) {
     if (st.L === null) setMsg(st.must66 ? 'Tu turno: sal con el doble seis.' : 'Tu turno: elige ficha de salida.');
     else setMsg(`Tu turno. Extremos ${st.L} y ${st.R}.`);
   } else setMsg(`Turno: ${G.names[st.turn]}`);
   const q = document.querySelector('.qbtn'); if (q) q.disabled = st.turn !== 0 || E.legal(st, 0).length < 1;
+  const pb = $('#passbtn');
+  if (pb) {
+    const mine = st.turn === 0 && st.L !== null, none = mine && !E.legal(st, 0).length;
+    pb.style.display = mine && (none || !showHL()) ? '' : 'none';
+    if (none && showHL()) setMsg(`No tienes ficha para ${st.L} ni ${st.R}. Toca Pasar.`);
+  }
 }
 function tapTile(i) {
   const st = G.st;
@@ -1040,6 +1041,19 @@ function confirmSheet(title, text, okLabel, onOk) {
   sh.querySelector('[data-ok]').onclick = () => { sh.remove(); onOk(); };
   sh.querySelector('[data-no]').onclick = () => sh.remove();
 }
+function pauseGame() {
+  if (!G) return;
+  G.hold = true; saveCurrent();
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<div style="text-align:center"><h1>Pausa</h1><p class="lead">La partida está detenida y guardada. Puedes cerrar la app y continuar más tarde desde <b>Jugar → Continuar</b>.</p><div class="stack-gap"><button class="btn" data-k="go" style="width:100%">Continuar partida</button><button class="btn ghost" data-k="exit">Salir al menú</button></div></div>`;
+  document.body.appendChild(sh);
+  sh.addEventListener('click', e => {
+    const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return;
+    sh.remove();
+    if (k === 'go') { if (G) { G.hold = false; G.busy = false; loop(); } }
+    else { G = null; screen = 'home'; render(); }
+  });
+}
 function gameMenu() {
   const sh = document.createElement('div'); sh.className = 'sheet';
   sh.innerHTML = `<div><h2>Partida</h2><div class="stack-gap" style="margin-top:12px"><button class="btn" data-k="go">Seguir jugando</button><button class="btn sec" data-k="exit">Salir al menú (se guarda)</button><button class="btn red" data-k="ab">Abandonar partida</button></div></div>`;
@@ -1189,11 +1203,13 @@ document.addEventListener('click', e => {
   else if (a === 'resume') resumeMatch();
   else if (a === 'abandon') { confirmSheet('¿Abandonar la partida?', 'Se cuenta como partida perdida y podrás empezar otra.', 'Abandonar', () => abandonMatch()); }
   else if (a === 'gmenu') { gameMenu(); }
+  else if (a === 'pausegame') pauseGame();
   else if (a === 'exit') { G = null; screen = 'home'; render(); toast('Tu partida quedó guardada. Puedes continuarla desde el menú.', 'info'); }
   else if (a === 'tile') tapTile(+b.dataset.i);
   else if (a === 'side') { const t = G.st.hands[0][G.sel]; const mv = E.legal(G.st, 0).find(m => m.t === t && m.side === b.dataset.side); if (mv) doMove(mv); }
   else if (a === 'unsel') { G.sel = null; drawHand(); }
   else if (a === 'hint') openHint();
+  else if (a === 'pass') { const st = G?.st; if (!st || st.turn !== 0 || G.moving || G.pause) return; if (E.legal(st, 0).length) { toast('Tienes ficha para jugar: en el dominó solo se pasa cuando no llevas.', 'info', 3500); return; } doMove(null); }
   else if (a === 'projback') { b.closest('.sidepick').remove(); drawBoard(false); }
   else if (a === 'projplay') { const sp = b.closest('.sidepick'); const mv = sp._mv; sp.remove(); doMove(mv); }
   else if (a === 'replay') openReplay(+b.dataset.i);
