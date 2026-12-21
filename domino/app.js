@@ -1148,7 +1148,7 @@ function endMatch() {
   } else s.streak = 0;
   P.history.unshift({ date: Date.now(), title: G.title, names: G.names, score: m.score, won, medal, lvl, hands: m.hands });
   P.history = P.history.slice(0, 20);
-  P.current = null;
+  P.current = null; G.ended = true;
   checkAch();
   const rk = rankOf(P.xp);
   Sync.save(P, true);
@@ -1423,7 +1423,37 @@ if ('serviceWorker' in navigator && !window.claude && location.protocol === 'htt
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !reloaded) { reloaded = true; if (G) saveCurrent(); location.reload(); } });
 }
+// ---------------- Botón «Atrás» del teléfono ----------------
+// Atrás nunca cierra la sesión ni pierde la partida: primero cierra avisos, luego vuelve a Inicio
+// (guardando la partida) y, ya en Inicio, pide pulsarlo otra vez para salir.
+let backExitTimer = null;
+function ensureGuard() { if (!history.state || !history.state.g) history.pushState({ g: 1 }, ''); }
+addEventListener('popstate', () => {
+  clearTimeout(backExitTimer);
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const sheets = [...document.querySelectorAll('.sheet')];
+  if (screen === 'game' && G) {
+    if (!G.ended) { G.hold = true; saveCurrent(); }
+    sheets.forEach(x => x.remove());
+    G = null; screen = 'home'; render();
+    toast(P && P.current ? 'Partida guardada. Para seguirla pulsa «Continuar».' : 'Has vuelto a Inicio.', 'info', 3000);
+  } else if (sheets.length) {
+    sheets[sheets.length - 1].remove();
+  } else if (screen === 'replay' || (P && screen !== 'home')) {
+    if (RP) { clearInterval(RP.timer); RP = null; }
+    screen = 'home'; render();
+  } else if (!P && LOGIN.mode !== 'start') {
+    LOGIN.mode = 'start'; render();
+  } else {
+    // Ya en la pantalla principal: un segundo «Atrás» sale de la app
+    toast('Pulsa «Atrás» otra vez para salir. Todo queda guardado.', 'info', 2500);
+    backExitTimer = setTimeout(ensureGuard, 2500);
+    return;
+  }
+  ensureGuard();
+});
 (async function boot() {
+  ensureGuard();
   // Pide al navegador que no borre nunca los datos guardados (la sesión y el progreso)
   try { navigator.storage?.persist?.(); } catch { }
   render();
