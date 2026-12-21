@@ -509,7 +509,7 @@ function homeHTML() {
   <button class="big" data-act="career"><b>${esc(ph.title)}</b><span>${esc(ph.sub)}</span></button>
   <button class="btn ghost" data-act="tab" data-tab="progreso" style="width:100%;margin-top:10px">Ver todas las fases</button>
   <h3 class="sec">Partida libre</h3>
-  <button class="big" data-act="free"><b>Empezar partida libre</b><span>Rivales ${esc(LEVELS[s.rival].s)} · Compañero ${esc(LEVELS[s.partner].s)} · a ${s.target} puntos</span></button>
+  <button class="big gold" data-act="free"><b>Empezar partida libre</b><span>Rivales ${esc(LEVELS[s.rival].s)} · Compañero ${esc(LEVELS[s.partner].s)} · a ${s.target} puntos</span></button>
   <div class="lbl" style="margin-top:14px">Cambiar los niveles o los puntos (se recuerda para la próxima vez):</div>
   <div class="card stack-gap">
     <div><div class="lbl">Nivel de los rivales</div>${chips('rival', LEVELS.map((l, i) => [i, l.s]))}<div class="small muted">${esc(LEVELS[s.rival].n)}</div></div>
