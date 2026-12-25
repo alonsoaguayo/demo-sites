@@ -186,6 +186,33 @@
      Interfaz: avisos, ventanas, vibración, confeti, cuenta atrás, sonido
      ------------------------------------------------------------------------ */
   let modalesActivos = false;
+
+  /* Botón «atrás» del móvil: con una ventana abierta, la cierra en vez de salir
+     del juego. Al abrirla se añade una entrada al historial (misma dirección) y
+     al cerrarla se retira. */
+  const atras = {
+    retirando: false, // history.back() pedido por el juego, a la espera de popstate
+    enHistorial: () => !!(history.state && history.state.juegosModal),
+    poner() {
+      if (atras.retirando || atras.enHistorial()) return;
+      history.pushState(Object.assign({}, history.state, { juegosModal: true }), '');
+    },
+    quitar() {
+      if (atras.retirando || !atras.enHistorial() || J.ui.hayModalAbierto()) return;
+      atras.retirando = true;
+      history.back();
+    },
+  };
+  window.addEventListener('popstate', () => {
+    const abiertas = document.querySelectorAll('.modal.abierto, .modal[data-abriendo]');
+    if (atras.retirando) {
+      atras.retirando = false;
+      if (abiertas.length) atras.poner(); // se abrió otra ventana mientras tanto
+    } else if (!atras.enHistorial()) {
+      abiertas.forEach((m) => J.ui.cerrar(m));
+    }
+  });
+
   J.ui = {
     /** Aviso breve en la parte superior. */
     toast(mensaje, duracion = 1800) {
@@ -234,7 +261,15 @@
       if (!m) return;
       J.ui.activarModales();
       m.hidden = false;
-      requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('abierto')));
+      m.dataset.abriendo = '1';
+      atras.poner();
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (!('abriendo' in m.dataset)) return; // se cerró antes de terminar de abrirse
+          delete m.dataset.abriendo;
+          m.classList.add('abierto');
+        })
+      );
       const caja = m.querySelector('.modal-caja');
       if (caja) caja.scrollTop = 0;
       // El foco va a la caja (accesible con lector de pantalla, sin anillo visual)
@@ -243,14 +278,19 @@
     cerrar(idOElemento) {
       const m = typeof idOElemento === 'string' ? document.getElementById(idOElemento) : idOElemento;
       if (!m) return;
+      delete m.dataset.abriendo;
       m.classList.remove('abierto');
       setTimeout(() => {
-        if (!m.classList.contains('abierto')) m.hidden = true;
+        if (!J.ui.estaAbierta(m)) m.hidden = true;
       }, 260);
+      atras.quitar();
       if (document.activeElement && m.contains(document.activeElement)) document.activeElement.blur();
     },
+    estaAbierta(m) {
+      return m.classList.contains('abierto') || 'abriendo' in m.dataset;
+    },
     hayModalAbierto() {
-      return !!document.querySelector('.modal.abierto');
+      return !!document.querySelector('.modal.abierto, .modal[data-abriendo]');
     },
     activarModales() {
       if (modalesActivos) return;
@@ -447,6 +487,9 @@
       el._intervalo = setInterval(tic, 1000);
     },
   };
+
+  // Página recargada con una ventana abierta (p. ej. al cambiar de idioma): sobra su entrada
+  atras.quitar();
 
   // El sonido (efectos, música y J.audio) vive en sonido.js
 })(window);
