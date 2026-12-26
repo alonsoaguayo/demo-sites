@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0d0e1c">
+  <meta name="description" content="LETRO: adivina la palabra de 5 letras del día.">
+  <meta name="titulo-es" content="LETRO · La palabra del día">
+  <title>LETRO</title>
+  <meta name="claude:search" content="Juego de palabras diario en español: adivina la palabra de 5 letras en 6 intentos con pistas de colores verde, amarillo y gris. Teclado en pantalla con Ñ, modo práctica, rachas y resultado compartible con emojis. Parecido al género de adivinar palabras diarias.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="iconos/favicon-64.png">
+  <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LETRO">
+  <link rel="stylesheet" href="../comun/base.css">
+  <link rel="stylesheet" href="letro.css">
+</head>
+<body>
+  <div class="app" id="app"></div>
+
+  <script src="../comun/nucleo.js"></script>
+  <script src="../comun/idioma.js"></script>
+  <script src="../comun/sonido.js"></script>
+  <script src="../comun/guia.js"></script>
+  <script src="../comun/racha.js"></script>
+  <script src="../comun/compartir.js"></script>
+  <script src="letro.js"></script>
+  <script>
+    // Carga los textos y las palabras del idioma elegido y arranca el juego
+    Juegos.idioma.cargar(['textos', 'letro']).then(function () {
+      const datos = Juegos.LETRO_IDIOMAS[Juegos.idioma.codigo] || Juegos.LETRO_IDIOMAS.es;
+      Juegos.iniciarLetro(Object.assign({ nombre: 'LETRO', inicio: '../index.html' }, datos));
+    });
+  </script>
+</body>
+</html>
