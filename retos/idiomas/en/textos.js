@@ -40,6 +40,8 @@ Juegos.registrarTextos('en', {
   'Modo práctica': 'Practice mode',
   'Esta vez no ha podido ser': 'Not this time',
   'Estadísticas del modo diario': 'Daily mode statistics',
+  '🎯 Resultado de la práctica': '🎯 Practice result',
+  'Las partidas de práctica no cuentan aquí.': 'Practice games don’t count here.',
   '🎯 Seguir jugando en modo práctica': '🎯 Keep playing in practice mode',
   '¡Logro desbloqueado!': 'Achievement unlocked!',
   '🔥 Racha: {n}': '🔥 Streak: {n}',
