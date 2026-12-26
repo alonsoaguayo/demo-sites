@@ -7,7 +7,7 @@
      actualiza en segundo plano.
    VERSION se sustituye automáticamente al publicar para renovar la caché.
    ========================================================================== */
-const VERSION = '202612262202';
+const VERSION = '202612262208';
 const CACHE = `retos-${VERSION}`;
 const PRECARGA = [
   './', './index.html', './privacidad.html',

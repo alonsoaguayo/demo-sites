@@ -746,6 +746,7 @@
           ? `<div class="cuenta"><div class="lbl">${J.t('Próximo reto')}</div><div class="reloj" id="reloj-modal"></div></div>`
           : `<button class="btn btn-secundario" id="btn-otra">${J.t(C.textoPractica)}</button>`;
       return `<div class="resultado">
+          ${modo === 'practica' ? `<h3 class="rotulo-modo">${J.t('🎯 Resultado de la práctica')}</h3>` : ''}
           <div class="titular">${partida.ganado ? partida.mensaje || J.Racha.mensajeVictoria(n, M) : J.t('Esta vez no ha podido ser')}</div>
           <p class="detalle">${
             partida.ganado ? J.tn(n, 'Resuelto en <b>{n}</b> intento.', 'Resuelto en <b>{n}</b> intentos.') : `${J.Racha.mensajeDerrota()} ${J.t('La secuencia era:')}`
@@ -762,7 +763,7 @@
       const cuerpo = document.getElementById('stats-cuerpo');
       const resaltar = modo === 'diario' && partida.ganado ? partida.intentos.length : null;
       cuerpo.innerHTML = `${htmlResultado()}
-        ${modo === 'practica' ? `<p class="suave centro">${J.t('Estadísticas del modo diario')}</p>` : ''}
+        ${modo === 'practica' ? `<h3 class="rotulo-modo">${J.t('Estadísticas del modo diario')}</h3><p class="suave centro nota-practica">${J.t('Las partidas de práctica no cuentan aquí.')}</p>` : ''}
         ${racha.htmlResumen(J.fecha.hoy(), { resaltar })}
         ${modo === 'diario' && partida.terminado ? `<button class="btn btn-secundario btn-ancho" id="btn-practica" style="margin-top:18px">${J.t('🎯 Seguir jugando en modo práctica')}</button>` : ''}`;
       J.ui.cuentaAtras(document.getElementById('reloj-modal'), () => cargarModo('diario'));

@@ -239,6 +239,11 @@ a { color: inherit; text-decoration: none; }
 }
 .logro.bloqueado { opacity: 0.35; filter: grayscale(1); }
 
+/* Práctica: separa su resultado de las estadísticas diarias */
+.modal h3.rotulo-modo { font-size: 0.9rem; letter-spacing: 0.08em; color: var(--texto); }
+.resultado h3.rotulo-modo { margin-top: 0; }
+.nota-practica { margin: -4px 0 12px; }
+
 /* Bloque de resultado al terminar */
 .resultado { text-align: center; }
 .resultado .titular { font-size: 1.35rem; font-weight: 900; margin-bottom: 6px; }
