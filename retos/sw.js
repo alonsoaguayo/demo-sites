@@ -9,7 +9,7 @@
      segundo plano.
    VERSION se sustituye automáticamente al publicar para renovar la caché.
    ========================================================================== */
-const VERSION = '202612281501';
+const VERSION = '202612281503';
 const CACHE = `retos-${VERSION}`;
 const PRECARGA = [
   './', './index.html', './privacidad.html',
@@ -47,7 +47,11 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE).then((c) => c.put(req, copia));
           return r;
         })
-        .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
+        .catch(async () => {
+          // Sin conexión: /tonos/ está guardado como /tonos/index.html
+          const ruta = new URL(req.url).pathname.replace(/\/$/, '/index.html');
+          return (await caches.match(req, { ignoreSearch: true })) || (await caches.match(ruta)) || caches.match('./index.html');
+        })
     );
     return;
   }
