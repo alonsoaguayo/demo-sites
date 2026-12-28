@@ -62,6 +62,7 @@ Juegos.registrarTextos('en', {
   'Distribución de intentos': 'Guess distribution',
   'Logros': 'Achievements',
   '¡Supera el reto de hoy para empezar una racha! 🔥': "Beat today's puzzle to start a streak! 🔥",
+  '¡Acierta el reto de mañana para empezar una racha! 🔥': "Solve tomorrow's puzzle to start a streak! 🔥",
   '¡Racha iniciada! Vuelve mañana para mantenerla.': 'Streak started! Come back tomorrow to keep it going.',
   '🔥 {n} días seguidos. ¡Sigue así!': '🔥 {n} days in a row. Keep it up!',
   '🔥 ¡{n} días! Tu constancia es admirable.': '🔥 {n} days! Your consistency is impressive.',

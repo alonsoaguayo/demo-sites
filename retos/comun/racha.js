@@ -156,7 +156,7 @@
       const logros = J.t('Logros');
       const extra = `<h3>${dist}</h3>${this.htmlDistribucion(resaltar)}<h3>${logros}</h3>${this.htmlLogros()}`;
       return `${this.htmlCifras(hoy)}
-        <p class="mensaje-racha">${Racha.mensajeRacha(this.datos.actual)}</p>
+        <p class="mensaje-racha">${Racha.mensajeRacha(this.datos.actual, this.yaJugado(hoy))}</p>
         <h3>${J.t('Últimos 7 días')}</h3>${this.htmlSemana(hoy)}
         ${plegar ? `<details class="diarias"><summary>📊 ${dist} · ${logros}</summary>${extra}</details>` : extra}`;
     }
@@ -203,7 +203,9 @@
   Racha.mensajeDerrota = () => elegir(Racha.MENSAJES.derrota);
   /** Frase de constancia estable para todo el día (no cambia al recargar). */
   Racha.fraseDelDia = (hoy) => J.t(J.azar.delDia(Racha.MENSAJES.constancia, hoy, 'frases'));
-  Racha.mensajeRacha = function (n) {
+  Racha.mensajeRacha = function (n, yaJugado = false) {
+    // Si el de hoy ya se ha perdido, la racha solo puede empezar mañana
+    if (!n && yaJugado) return J.t('¡Acierta el reto de mañana para empezar una racha! 🔥');
     if (!n) return J.t('¡Supera el reto de hoy para empezar una racha! 🔥');
     if (n === 1) return J.t('¡Racha iniciada! Vuelve mañana para mantenerla.');
     if (n < 7) return J.t('🔥 {n} días seguidos. ¡Sigue así!', { n });
