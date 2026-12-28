@@ -3,11 +3,13 @@
    instalables como dos apps independientes (cada una con su manifiesto).
    - Páginas HTML: primero la red (para recibir actualizaciones); si no hay
      conexión, la copia guardada.
-   - Resto (JS, CSS, iconos, idiomas): copia guardada al instante y se
-     actualiza en segundo plano.
+   - JS, CSS e idiomas con versión (?v=…): la copia guardada solo vale si es de
+     esa misma versión; si no, se descarga. Así nunca se mezclan versiones.
+   - Resto (iconos, manifiestos): copia guardada al instante y se actualiza en
+     segundo plano.
    VERSION se sustituye automáticamente al publicar para renovar la caché.
    ========================================================================== */
-const VERSION = '202612281458';
+const VERSION = '202612281501';
 const CACHE = `retos-${VERSION}`;
 const PRECARGA = [
   './', './index.html', './privacidad.html',
@@ -22,7 +24,7 @@ const PRECARGA = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECARGA)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECARGA.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -39,13 +41,30 @@ self.addEventListener('fetch', (e) => {
   const esPagina = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
   if (esPagina) {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((r) => {
           const copia = r.clone();
           caches.open(CACHE).then((c) => c.put(req, copia));
           return r;
         })
         .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
+    );
+    return;
+  }
+  const v = new URL(req.url).searchParams.get('v');
+  if (v) {
+    e.respondWith(
+      caches.open(CACHE).then(async (c) => {
+        const guardada = await c.match(req, { ignoreSearch: v === VERSION });
+        if (guardada) return guardada;
+        try {
+          const r = await fetch(req);
+          if (r.ok) c.put(req, r.clone());
+          return r;
+        } catch (err) {
+          return (await caches.match(req, { ignoreSearch: true })) || Response.error(); // sin conexión
+        }
+      })
     );
     return;
   }

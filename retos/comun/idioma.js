@@ -113,7 +113,26 @@
 
   // App instalable y sin conexión: registra el service worker (solo funciona en https)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && RAIZ) {
-    addEventListener('load', () => navigator.serviceWorker.register(RAIZ + 'sw.js').catch(() => {}));
+    const sw = navigator.serviceWorker;
+    const teniaVersion = !!sw.controller;
+    let registro = null;
+    let hayNueva = false;
+    let revisado = Date.now();
+    addEventListener('load', () => sw.register(RAIZ + 'sw.js').then((r) => (registro = r)).catch(() => {}));
+    // Versión nueva lista: se recarga al dejar el juego en segundo plano, nunca a mitad de una jugada
+    sw.addEventListener('controllerchange', () => {
+      if (!teniaVersion) return; // primera visita: ya está al día
+      hayNueva = true;
+      if (document.hidden) location.reload();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (hayNueva) location.reload();
+      } else if (registro && Date.now() - revisado > 15 * 60 * 1000) {
+        revisado = Date.now();
+        registro.update().catch(() => {}); // la app puede seguir abierta varios días
+      }
+    });
   }
 
   J.idioma = {
