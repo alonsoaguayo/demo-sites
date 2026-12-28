@@ -246,6 +246,16 @@ a { color: inherit; text-decoration: none; }
 .modal h3.rotulo-modo { font-size: 0.9rem; letter-spacing: 0.08em; color: var(--texto); }
 .resultado h3.rotulo-modo { margin-top: 0; }
 .nota-practica { margin: -4px 0 12px; }
+.diarias { margin-top: 12px; }
+.diarias summary {
+  padding: 10px 14px; border-radius: 12px; cursor: pointer;
+  font-size: 0.9rem; font-weight: 700; text-align: center; list-style: none;
+  background: var(--superficie-2); border: 1px solid var(--borde);
+}
+.diarias summary::-webkit-details-marker { display: none; }
+.diarias summary::after { content: ' ▾'; }
+.diarias[open] summary::after { content: ' ▴'; }
+.diarias[open] summary { margin-bottom: 14px; }
 
 /* Bloque de resultado al terminar */
 .resultado { text-align: center; }

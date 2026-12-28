@@ -151,12 +151,14 @@
     }
 
     /** Bloque completo de estadísticas listo para insertar en un modal. */
-    htmlResumen(hoy, { resaltar, conDistribucion = true } = {}) {
+    htmlResumen(hoy, { resaltar, plegar = false } = {}) {
+      const dist = J.t('Distribución de intentos');
+      const logros = J.t('Logros');
+      const extra = `<h3>${dist}</h3>${this.htmlDistribucion(resaltar)}<h3>${logros}</h3>${this.htmlLogros()}`;
       return `${this.htmlCifras(hoy)}
         <p class="mensaje-racha">${Racha.mensajeRacha(this.datos.actual)}</p>
         <h3>${J.t('Últimos 7 días')}</h3>${this.htmlSemana(hoy)}
-        ${conDistribucion ? `<h3>${J.t('Distribución de intentos')}</h3>${this.htmlDistribucion(resaltar)}` : ''}
-        <h3>${J.t('Logros')}</h3>${this.htmlLogros()}`;
+        ${plegar ? `<details class="diarias"><summary>📊 ${dist} · ${logros}</summary>${extra}</details>` : extra}`;
     }
   }
 

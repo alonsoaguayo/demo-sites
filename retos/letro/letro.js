@@ -595,9 +595,18 @@
       const cuerpo = document.getElementById('stats-cuerpo');
       const hoy = J.fecha.hoy();
       const resaltar = modo === 'diario' && partida.ganado ? partida.intentos.length : null;
+      const resumen = racha.htmlResumen(hoy, { resaltar, plegar: modo === 'diario' && partida.terminado });
+      const titulo = J.t('Estadísticas del modo diario');
+      const nota = `<p class="suave centro nota-practica">${J.t('Las partidas de práctica no cuentan aquí.')}</p>`;
+      // Tras una práctica solo se ve su resultado; las diarias quedan plegadas para no tener que deslizar
+      const htmlDiarias =
+        modo === 'diario'
+          ? resumen
+          : partida.terminado
+            ? `<details class="diarias"><summary>📊 ${titulo}</summary>${nota}${resumen}</details>`
+            : `<h3 class="rotulo-modo">${titulo}</h3>${nota}${resumen}`;
       cuerpo.innerHTML = `${htmlResultado()}
-        ${modo === 'practica' ? `<h3 class="rotulo-modo">${J.t('Estadísticas del modo diario')}</h3><p class="suave centro nota-practica">${J.t('Las partidas de práctica no cuentan aquí.')}</p>` : ''}
-        ${racha.htmlResumen(hoy, { resaltar })}
+        ${htmlDiarias}
         ${modo === 'practica' || !partida.terminado ? '' : `<button class="btn btn-secundario btn-ancho" id="btn-practica" style="margin-top:18px">${J.t('🎯 Seguir jugando en modo práctica')}</button>`}`;
       J.ui.cuentaAtras(document.getElementById('reloj-modal'), () => cargarModo('diario'));
       J.Compartir.conectarBoton(document.getElementById('btn-compartir'), textoCompartir);
