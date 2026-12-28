@@ -263,13 +263,11 @@
       m.hidden = false;
       m.dataset.abriendo = '1';
       atras.poner();
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          if (!('abriendo' in m.dataset)) return; // se cerró antes de terminar de abrirse
-          delete m.dataset.abriendo;
-          m.classList.add('abierto');
-        })
-      );
+      // Se calcula la posición inicial y se abre ya, sin esperar a requestAnimationFrame:
+      // si el móvil se atascaba con el confeti, la ventana quedaba invisible y tapaba los toques
+      void m.offsetWidth;
+      delete m.dataset.abriendo;
+      m.classList.add('abierto');
       const caja = m.querySelector('.modal-caja');
       if (caja) caja.scrollTop = 0;
       // El foco va a la caja (accesible con lector de pantalla, sin anillo visual)
@@ -425,13 +423,13 @@
       lienzo.className = 'confeti';
       document.body.appendChild(lienzo);
       const ctx = lienzo.getContext('2d');
-      const dpr = global.devicePixelRatio || 1;
+      const dpr = Math.min(1.5, global.devicePixelRatio || 1); // más resolución no se nota y pesa mucho
       const W = innerWidth, H = innerHeight;
       lienzo.width = W * dpr;
       lienzo.height = H * dpr;
       ctx.scale(dpr, dpr);
       const colores = ['#8b5cf6', '#ec4899', '#2fb36b', '#e2b23a', '#3b82f6', '#f97316'];
-      const piezas = Array.from({ length: 170 }, (_, i) => ({
+      const piezas = Array.from({ length: 110 }, (_, i) => ({
         x: W / 2 + (Math.random() - 0.5) * W * 0.4,
         y: H * 0.38,
         vx: (Math.random() - 0.5) * 15,
@@ -445,6 +443,7 @@
       const DURACION = 3200;
       const t0 = performance.now();
       let previo = t0;
+      setTimeout(() => lienzo.remove(), DURACION + 300); // por si dejan de llegar fotogramas
       function paso(t) {
         const dt = Math.min(32, t - previo) / 16.67;
         previo = t;

@@ -23,6 +23,8 @@
   border: 1px dashed var(--borde);
 }
 .pasos-tit { text-align: center; font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--texto-suave); margin-bottom: 8px; }
+.pasos-obj { text-align: center; font-weight: 700; font-size: 1rem; line-height: 1.3; margin-bottom: 10px; }
+.pasos-obj b { color: #fde68a; }
 .pasos { list-style: none; display: grid; gap: 8px; }
 .pasos li { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; line-height: 1.3; }
 .pasos li > b {

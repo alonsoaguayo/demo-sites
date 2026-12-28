@@ -205,11 +205,12 @@
     function htmlAyuda() {
       const muestra = P.map((p) => `<span class="punto" style="--c:${p.color}" title="${J.t(p.nombre)}"></span>`).join('');
       return `
-        <p>${J.t('Hay una <b>secuencia oculta</b> con estos {n} colores, cada uno una sola vez:', { n: N })}</p>
+        <p>${J.t('<b>🎯 Tu objetivo:</b> poner estos {n} colores en el <b>orden secreto</b>. Cada uno sale una sola vez:', { n: N })}</p>
         <div class="muestra">${muestra}</div>
         <ul>
           <li>${J.t('<b>Arrastra</b> una pieza sobre otra, o <b>toca dos</b>, para intercambiarlas.')}</li>
           <li>${J.t('Pulsa <b>Comprobar</b>. Las posiciones correctas se marcan con <span class="chip-ok">✓</span>.')}</li>
+          <li>${J.t('Ejemplo: si el rojo está el primero y sale ✓, el orden secreto <b>empieza por rojo</b>.')}</li>
           <li>${J.t('Las incorrectas <b>no se marcan</b>: ¡tendrás que deducirlo!')}</li>
           <li>${J.t('Tienes <b>{n} intentos</b> para descubrir el orden completo.', { n: NIVELES.normal.max })}</li>
         </ul>
@@ -280,7 +281,7 @@
         ranuras[pos].appendChild(el);
       });
       historial.innerHTML = partida.intentos.length ? partida.intentos.map((t, i) => htmlIntento(t, i)).join('') : htmlInstrucciones();
-      historial.scrollTop = historial.scrollHeight;
+      historial.scrollTop = partida.intentos.length ? historial.scrollHeight : 0; // sin intentos, que se vea el objetivo
       pintarSecreto(false);
       actualizarMarcas();
       actualizarProgreso();
@@ -291,7 +292,7 @@
     /** Instrucciones visuales mientras no hay intentos. */
     function htmlInstrucciones() {
       return `<div class="historial-vacio">
-        <p class="pasos-tit">${J.t('¿Cómo se juega?')}</p>
+        <p class="pasos-obj">${J.t('🎯 Pon los {n} colores en el <b>orden secreto</b>', { n: N })}</p>
         <ol class="pasos">
           <li><b>1</b><span>${J.t('Toca dos {piezas} para <b>intercambiar su posición</b> 🔄', { piezas: pluralPiezas() })}</span></li>
           <li><b>2</b><span>${J.t('Pulsa <b>Comprobar</b> ✅')}</span></li>
