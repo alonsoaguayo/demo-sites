@@ -2,6 +2,7 @@
    LETRO — estilos específicos
    ========================================================================== */
 .letro-zona {
+  position: relative; /* referencia del botón ✓ junto a la fila */
   flex: 1;
   min-height: 0;
   display: flex;
@@ -16,7 +17,7 @@
   --m: 6;
   width: min(340px, 92vw, calc((100dvh - 350px) * var(--n) / var(--m)));
   width: min(340px, 100cqw, calc((100cqh - 4px) * var(--n) / var(--m)));
-  min-width: 150px;
+  min-width: 90px;
   display: grid;
   grid-template-rows: repeat(var(--m), 1fr);
   gap: 6px;
@@ -106,6 +107,7 @@
 }
 .tecla:hover { filter: brightness(1.12); }
 .tecla:active { transform: scale(0.93); }
+.tecla.lista { background: linear-gradient(135deg, #8b5cf6, #ec4899); color: #fff; }
 .tecla.ancha { flex: 1.6; max-width: 74px; font-size: 0.72rem; letter-spacing: 0.04em; }
 .tecla svg { width: 24px; height: 24px; }
 .tecla[data-estado='verde'] { background: var(--verde); }
@@ -114,11 +116,24 @@
 
 .enlace { color: var(--texto); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 
-@media (max-height: 640px) {
-  .tecla { height: 48px; }
-  .concepto { padding: 8px 12px; }
-  .concepto-txt { font-size: 0.88rem; }
+
+/* Botón ✓ junto a la fila completa (solo si hay sitio al lado del tablero) */
+.btn-enviar-fila {
+  position: absolute;
+  width: 48px; height: 48px;
+  margin-top: -24px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(236, 72, 153, 0.4);
+  touch-action: manipulation;
+  animation: aparecerEnviar 0.2s ease-out;
 }
+.btn-enviar-fila[hidden] { display: none; }
+.btn-enviar-fila:active { transform: scale(0.92); }
+.btn-enviar-fila svg { width: 26px; height: 26px; }
+@keyframes aparecerEnviar { from { opacity: 0; transform: scale(0.5); } }
 
 /* ---------- Concepto y pistas ---------- */
 .concepto {
@@ -218,4 +233,23 @@
   border-radius: 6px;
   background: #fff;
   color: #1b1d36;
+}
+
+/* ---------- Pantallas bajas: se aprieta todo lo demás para dejar sitio al tablero ---------- */
+@media (max-height: 640px) {
+  .barra { padding-top: 2px; padding-bottom: 2px; }
+  .pestanas { margin-top: 5px; padding: 2px; }
+  .pestanas button { padding: 5px 20px; }
+  .estado { margin-top: 5px; }
+  .concepto { margin-top: 5px; padding: 6px 10px 7px; }
+  .concepto-txt { margin-top: 2px; font-size: 0.86rem; line-height: 1.3; }
+  .btn-pista { padding: 4px 10px; }
+  .pistas-reveladas { margin-top: 4px; gap: 3px; }
+  .pistas-reveladas li { padding: 3px 8px; font-size: 0.8rem; line-height: 1.25; }
+  .letro-zona { padding: 6px 12px; }
+  .letro-tablero, .letro-fila { gap: 4px; }
+  .casilla { border-radius: 7px; }
+  .letro-teclado { gap: 5px; padding-bottom: 6px; }
+  .tecla { height: 44px; }
+  .tecla.ancha { font-size: 0.68rem; letter-spacing: 0; }
 }

@@ -146,6 +146,7 @@
       ${conPistas ? '<section class="concepto" id="concepto" aria-live="polite"></section>' : ''}
       <main class="letro-zona">
         <div class="letro-tablero" id="tablero" role="grid" aria-label="${J.t('Tablero')}"></div>
+        <button class="btn-enviar-fila" id="enviar-fila" aria-label="${J.t('ENVIAR')}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
       </main>
       <div class="letro-teclado" id="teclado" aria-label="${J.t('Teclado en pantalla')}"></div>
       ${J.ui.modal('m-ayuda', J.t('Cómo jugar'), htmlAyuda())}
@@ -257,6 +258,7 @@
       logrosRecientes = [];
       pintarTodo();
       actualizarEstado();
+      actualizarEnvio();
       if (abrirResultado && partida.terminado) setTimeout(abrirEstadisticas, 350);
     }
 
@@ -421,6 +423,30 @@
     const sfx = (nombre, i) => J.sonido && J.sonido.efecto(nombre, i);
 
     /* ---------------------------- Entrada ---------------------------- */
+    // Con la fila completa se ilumina la tecla ENVIAR y, si hay sitio al lado
+    // del tablero, aparece un botón ✓ junto a la fila para enviar directamente.
+    const botonFila = $('#enviar-fila');
+    function actualizarEnvio() {
+      const lista = !bloqueado && !partida.terminado && [...escrito].length === N;
+      teclas.ENVIAR.classList.toggle('lista', lista);
+      let cabe = false;
+      if (lista) {
+        const zona = tablero.parentElement.getBoundingClientRect();
+        const fila = filas[partida.intentos.length].getBoundingClientRect();
+        cabe = zona.right - fila.right >= 62;
+        if (cabe) {
+          botonFila.style.left = `${fila.right - zona.left + 10}px`;
+          botonFila.style.top = `${fila.top + fila.height / 2 - zona.top}px`;
+        }
+      }
+      botonFila.hidden = !cabe;
+    }
+    botonFila.addEventListener('click', () => {
+      botonFila.blur();
+      enviar();
+    });
+    if (global.ResizeObserver) new ResizeObserver(() => partida && actualizarEnvio()).observe(tablero.parentElement);
+
     function escribir(letra) {
       if (bloqueado || partida.terminado || [...escrito].length >= N) return;
       const c = [...escrito].length;
@@ -431,6 +457,7 @@
       el.classList.remove('pop');
       void el.offsetWidth; // reinicia la animación
       el.classList.add('pop');
+      actualizarEnvio();
       sfx('tecla');
     }
 
@@ -438,6 +465,7 @@
       if (bloqueado || partida.terminado || !escrito) return;
       escrito = [...escrito].slice(0, -1).join('');
       pintarFilaActual();
+      actualizarEnvio();
       sfx('borrar');
     }
 
@@ -466,6 +494,7 @@
       partida.terminado = partida.ganado || partida.intentos.length >= M;
       escrito = '';
       bloqueado = true;
+      actualizarEnvio();
 
       let nuevosLogros = [];
       if (partida.terminado && modo === 'diario') {
