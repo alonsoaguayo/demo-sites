@@ -140,6 +140,7 @@ Juegos.registrarTextos('en', {
   'Las pistas no rompen tu racha, pero se ven al compartir. ¿Te atreves a ganar «Sin pistas»?':
     "Hints won't break your streak, but they show when you share. Dare to win with 'No hints'?",
   'Ejemplos': 'Examples',
+  'Más detalles': 'More details',
   '<b>{l}</b> está en la palabra y en la posición correcta.': '<b>{l}</b> is in the word and in the right spot.',
   '<b>{l}</b> está en la palabra pero en otra posición.': '<b>{l}</b> is in the word but in a different spot.',
   '<b>{l}</b> no está en la palabra.': '<b>{l}</b> is not in the word.',

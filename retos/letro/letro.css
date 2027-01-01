@@ -82,6 +82,16 @@
 .ejemplo.revelada .casilla { animation: aparecer 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both calc(var(--i, 0) * 90ms); }
 @keyframes aparecer { from { transform: scale(0.3) rotate(-10deg); opacity: 0; } }
 
+#m-ayuda .casilla.mini { width: 34px; font-size: 1.1rem; }
+#m-ayuda .mas-ayuda .casilla.mini { width: 44px; font-size: 1.3rem; }
+.mas-ayuda p { margin-bottom: 6px; }
+#m-ayuda h3 { margin: 14px 0 6px; }
+#m-ayuda .ejemplo { margin: 6px 0 2px; }
+.mas-ayuda { margin-top: 12px; }
+.mas-ayuda summary { cursor: pointer; padding: 8px 0; font-weight: 700; font-size: 0.9rem; color: var(--texto-suave); }
+/* El botón de jugar queda siempre a la vista, aunque la ayuda no quepa */
+.pie-ayuda { position: sticky; bottom: -22px; margin: 6px -20px -22px; padding: 10px 20px 22px; background: var(--fondo-2); }
+
 /* ---------- Teclado ---------- */
 .letro-teclado {
   padding: 4px 6px 10px;

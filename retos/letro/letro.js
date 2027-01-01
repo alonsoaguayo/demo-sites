@@ -194,6 +194,10 @@
           <li>${J.t('Escribe cualquier combinación de {n} letras y pulsa <b>{enviar}</b>.', { n: N, enviar: J.t('ENVIAR') })}</li>
           <li>${J.t('Los colores te dirán lo cerca que estás.')}</li>
         </ul>
+        <h3>${J.t('Ejemplos')}</h3>
+        ${ejemplo(e1, 0, 'verde')}<p class="suave">${J.t('<b>{l}</b> está en la palabra y en la posición correcta.', { l: [...e1][0] })}</p>
+        ${ejemplo(e2, 1, 'amarillo')}<p class="suave">${J.t('<b>{l}</b> está en la palabra pero en otra posición.', { l: [...e2][1] })}</p>
+        ${ejemplo(e3, 2, 'gris')}<p class="suave">${J.t('<b>{l}</b> no está en la palabra.', { l: [...e3][2] })}</p>
         ${
           conPistas
             ? `<h3>${J.t('Concepto y pistas')}</h3>
@@ -202,21 +206,19 @@
         <ul>
           <li>${J.tn(d1, 'Tras {n} intento: un <b>concepto ampliado</b>, más concreto.', 'Tras {n} intentos: un <b>concepto ampliado</b>, más concreto.')}</li>
           <li>${J.tn(d2, 'Tras {n} intento: una <b>letra</b> que aún no hayas descubierto.', 'Tras {n} intentos: una <b>letra</b> que aún no hayas descubierto.')}</li>
-        </ul>
-        <p class="suave" style="margin-top:6px">${J.t('Las pistas no rompen tu racha, pero se ven al compartir. ¿Te atreves a ganar «Sin pistas»?')}</p>`
+        </ul>`
             : ''
         }
-        <h3>${J.t('Ejemplos')}</h3>
-        ${ejemplo(e1, 0, 'verde')}<p class="suave">${J.t('<b>{l}</b> está en la palabra y en la posición correcta.', { l: [...e1][0] })}</p>
-        ${ejemplo(e2, 1, 'amarillo')}<p class="suave">${J.t('<b>{l}</b> está en la palabra pero en otra posición.', { l: [...e2][1] })}</p>
-        ${ejemplo(e3, 2, 'gris')}<p class="suave">${J.t('<b>{l}</b> no está en la palabra.', { l: [...e3][2] })}</p>
+        <details class="mas-ayuda">
+          <summary>${J.t('Más detalles')}</summary>
         <div class="ejemplo"><div class="casilla mini" data-estado="verde">R<span class="repes"><i class="v"></i><i class="a"></i></span></div></div>
         <p class="suave">${J.t('<b>Letras repetidas:</b> si una letra aparece varias veces en la palabra, verás un puntito por cada una. <b style="color:#7ee2a8">●</b> verde = ya colocada, <b style="color:#f5cf6b">●</b> amarillo = falta por colocar. Aquí: la R está bien y <b>hay otra R</b> en algún otro sitio. En el teclado verás <b>×2</b>.')}</p>
-        <div class="separador"></div>
         <p>${J.t('<b>📅 Diario:</b> una palabra al día, la misma para todos. ¡Mantén tu racha!')}</p>
         <p>${J.t('<b>🎯 Práctica:</b> palabras ilimitadas para entrenar.')}</p>
         ${C.notaLetras ? `<p class="suave" style="margin-top:8px">${J.t(C.notaLetras)}</p>` : ''}
-        <button class="btn btn-principal btn-ancho" data-cerrar style="margin-top:16px">${J.t('¡A jugar!')}</button>`;
+        ${conPistas ? `<p class="suave" style="margin-top:6px">${J.t('Las pistas no rompen tu racha, pero se ven al compartir. ¿Te atreves a ganar «Sin pistas»?')}</p>` : ''}
+        </details>
+        <div class="pie-ayuda"><button class="btn btn-principal btn-ancho" data-cerrar>${J.t('¡A jugar!')}</button></div>`;
     }
 
     /* ---------------------------- Partidas ---------------------------- */
