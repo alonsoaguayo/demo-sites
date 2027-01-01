@@ -208,7 +208,14 @@
     const c = contexto();
     if (c && c.state === 'suspended') c.resume().catch(() => {});
   } catch (e) {}
-  document.addEventListener('visibilitychange', () => (document.hidden ? musica.detener() : desbloquear()));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return desbloquear();
+    musica.detener();
+    // Tras el fundido se suspende el audio: en segundo plano no debe gastar batería
+    setTimeout(() => {
+      if (document.hidden && ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
+    }, 700);
+  });
 
   function actualizarBotones() {
     document.querySelectorAll('[data-accion="sonido"]').forEach((b) => {
