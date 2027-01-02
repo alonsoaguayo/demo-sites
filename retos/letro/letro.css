@@ -158,7 +158,7 @@
 @keyframes entraConcepto { from { opacity: 0; transform: translateY(-6px); } }
 .concepto-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .concepto-tit { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #c4b5fd; }
-.concepto-txt { margin-top: 4px; font-size: 0.95rem; line-height: 1.4; font-style: italic; text-wrap: balance; }
+.concepto-txt { margin: 1px -8px -3px; padding: 3px 8px; font-size: 0.95rem; line-height: 1.4; font-style: italic; text-wrap: balance; }
 
 .btn-pista {
   flex: none;
